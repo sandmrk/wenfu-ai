@@ -814,7 +814,8 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 
 # ==================== 主流程 ====================
 def run_diagnosis(user_name="用户", photo_path=None, mode="full",
-                  undertone=None, value=None, saturation=None, contrast=None):
+                  undertone=None, value=None, saturation=None, contrast=None,
+                  gender="female", face_shape=None):
     """
     运行形象诊断
     
@@ -845,6 +846,8 @@ def run_diagnosis(user_name="用户", photo_path=None, mode="full",
         "season": season,
         "user_name": user_name,
         "timestamp": datetime.datetime.now().isoformat(),
+        "gender": gender,
+        "face_shape": face_shape or "oval",
         "facial": {
             "observations": {
                 "眉毛": FACIAL_ANALYSIS_TEMPLATES["眉毛"]["observations"][:2],
@@ -909,6 +912,15 @@ def run_diagnosis(user_name="用户", photo_path=None, mode="full",
         output_files.append(str(style_path))
         results["style_report"] = str(style_path)
     
+    if mode in ["hairstyle", "full"]:
+        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        hair_html = generate_hairstyle_report(user_name, photo_base64, analysis, gender)
+        hair_path = OUTPUT_DIR / f"hairstyle_report_{user_name}_{ts}.html"
+        with open(hair_path, "w", encoding="utf-8") as f:
+            f.write(hair_html)
+        output_files.append(str(hair_path))
+        results["hairstyle_report"] = str(hair_path)
+    
     # 保存分析数据
     data_path = OUTPUT_DIR / f"analysis_data_{user_name}_{ts}.json"
     with open(data_path, "w", encoding="utf-8") as f:
@@ -925,6 +937,436 @@ def list_seasons():
     for key, data in COLOR_SEASONS.items():
         print(f"  {key:4s} | {data['subtype']:16s} | {data['undertone']}调 {data['value']}明 {data['saturation']}彩 {data['contrast']}对比 | {data['keywords']}")
     print()
+
+
+# ==================== 发型美学数据 ====================
+HAIRSTYLE_DATA = {
+    "female": {
+        "oval": {
+            "face_name": "鹅蛋脸",
+            "face_desc": "最标准脸型，比例匀称，适配度极高",
+            "features": ["额头与颧骨宽度相近", "下巴圆润微尖", "脸长约为脸宽的1.5倍"],
+            "best_length": "中长（锁骨至胸部）",
+            "recommended": [
+                ("慵懒波浪卷", "温柔浪漫，修饰脸型", "适合约会/日常"),
+                ("锁骨发+空气刘海", "轻盈减龄，修饰额头", "适合通勤/校园"),
+                ("侧分大波浪", "优雅知性，增加气场", "适合商务/晚宴"),
+                ("微卷LOB头", "利落有型，修饰颧骨", "适合日常/约会"),
+            ],
+            "avoid": [
+                ("厚重齐刘海", "压住五官显沉闷"),
+                ("超短发贴头皮", "失去脸型优势显普通"),
+                ("过度离子烫直发", "呆板缺乏灵动"),
+            ],
+            "styling": "吹风机+大卷棒打造自然弧度，发尾外翻增加灵动",
+            "maintenance": "6-8周修剪一次发尾",
+            "colors": ["自然黑", "深棕茶色", "蜂蜜茶色", "亚麻棕", "冷棕灰"],
+        },
+        "round": {
+            "face_name": "圆脸",
+            "face_desc": "可爱减龄，需要拉长脸型增加立体感",
+            "features": ["脸宽脸长接近", "下巴圆润", "颧骨较宽"],
+            "best_length": "中长发（超过下巴）",
+            "recommended": [
+                ("侧分长刘海+微卷", "拉长脸型，修饰颧骨", "适合日常/约会"),
+                ("高层次锁骨发", "增加纵向线条", "适合通勤/休闲"),
+                ("S型侧分长卷发", "优雅拉长比例", "适合职场/正式"),
+                ("偏分LOB+碎发", "修饰脸颊，增加层次", "适合日常"),
+            ],
+            "avoid": [
+                ("齐刘海波波头", "更显脸圆"),
+                ("中分直贴发", "暴露脸型宽度"),
+                ("丸子头全露脸", "无修饰显圆润"),
+            ],
+            "styling": "侧分增加不对称感，头顶吹蓬松增加高度",
+            "maintenance": "4-6周修剪层次",
+            "colors": ["深棕", "冷茶色", "栗棕色", "黑茶色"],
+        },
+        "square": {
+            "face_name": "方脸",
+            "face_desc": "轮廓分明有气场，需要柔和下颌线",
+            "features": ["下颌骨明显", "额头与下颚等宽", "脸部线条硬朗"],
+            "best_length": "中长发（过下颌）",
+            "recommended": [
+                ("大波浪侧分", "柔和下颌线，增加温柔感", "适合日常/约会"),
+                ("层次长卷发", "用弧度中和棱角", "适合通勤/休闲"),
+                ("侧分微卷LOB", "修饰颧骨和下颌", "适合职场"),
+                ("八字刘海+长卷发", "遮挡颧骨，增加柔和", "适合日常"),
+            ],
+            "avoid": [
+                ("齐耳短发", "突出下颌角"),
+                ("中分直发贴脸", "强调脸部棱角"),
+                ("超短精灵头", "暴露脸型缺点"),
+            ],
+            "styling": "发尾微卷向内收，用弧度包裹下颌角",
+            "maintenance": "6-8周修剪",
+            "colors": ["深棕", "暖茶色", "焦糖棕", "蜂蜜色"],
+        },
+        "long": {
+            "face_name": "长脸",
+            "face_desc": "纵向比例偏长，需要横向拓宽平衡",
+            "features": ["脸长明显大于脸宽", "额头偏高", "下巴偏长"],
+            "best_length": "中长发（肩部附近）",
+            "recommended": [
+                ("空气刘海+波浪卷", "缩短额头，增加横向宽度", "适合日常/约会"),
+                ("蓬松锁骨发", "横向拓宽视觉", "适合通勤"),
+                ("法式刘海+微卷", "柔和额头线条", "适合休闲/约会"),
+                ("齐肩卷发", "增加两侧蓬松度", "适合日常"),
+            ],
+            "avoid": [
+                ("中分直长发", "更显脸长"),
+                ("高马尾/丸子头", "拉长脸型"),
+                ("头顶过度蓬松", "纵向延伸"),
+            ],
+            "styling": "刘海遮额头，两侧增加蓬松感",
+            "maintenance": "6-8周修剪",
+            "colors": ["深棕", "暖栗色", "巧克力色", "红棕色"],
+        },
+        "heart": {
+            "face_name": "心形脸",
+            "face_desc": "额头宽下巴尖，需要平衡上下比例",
+            "features": ["额头较宽", "下巴尖", "颧骨突出"],
+            "best_length": "中长发（锁骨至胸）",
+            "recommended": [
+                ("侧分长刘海", "修饰额头宽度", "适合日常/职场"),
+                ("下巴以下微卷", "增加下颚丰满感", "适合约会"),
+                ("层次感中长发", "柔和颧骨", "适合通勤"),
+                ("八字刘海+长直", "修饰额头，突出下巴优势", "适合日常"),
+            ],
+            "avoid": [
+                ("超短发+露额头", "暴露宽额头"),
+                ("顶部过度蓬松", "上重下轻"),
+                ("齐刘海贴脸直发", "压抑五官"),
+            ],
+            "styling": "侧分刘海修饰额头，发尾微卷增加下半脸分量",
+            "maintenance": "6-8周修剪",
+            "colors": ["蜂蜜茶", "亚麻棕", "冷棕灰", "奶茶棕"],
+        },
+        "diamond": {
+            "face_name": "菱形脸",
+            "face_desc": "颧骨突出，额头和下颚偏窄，需要柔和颧骨",
+            "features": ["颧骨最宽", "额头窄", "下巴尖"],
+            "best_length": "中长发",
+            "recommended": [
+                ("八字刘海+微卷", "遮挡颧骨，增加额头宽度", "适合日常"),
+                ("层次长卷发", "柔和颧骨线条", "适合约会/通勤"),
+                ("侧分LOB", "修饰颧骨和窄额头", "适合职场"),
+                ("蓬松波浪卷", "增加额头和下颚丰满感", "适合正式"),
+            ],
+            "avoid": [
+                ("中分直发贴脸", "突出颧骨"),
+                ("高马尾", "暴露颧骨宽度"),
+                ("超短发", "无修饰显颧骨突出"),
+            ],
+            "styling": "刘海从颧骨处开始外翻，发根吹蓬松",
+            "maintenance": "6-8周修剪",
+            "colors": ["深茶色", "冷棕", "黑茶", "栗色"],
+        },
+    },
+    "male": {
+        "oval": {
+            "face_name": "鹅蛋脸",
+            "face_desc": "最标准男性脸型，百搭之选",
+            "features": ["比例匀称", "下颌线条流畅", "额头适中"],
+            "best_length": "3-7cm",
+            "recommended": [
+                ("韩式微分碎盖", "清爽自然，修饰额头", "适合日常/校园"),
+                ("侧分油头", "利落成熟，增加气场", "适合职场/商务"),
+                ("前刺短发", "阳光精神，立体感强", "适合运动/日常"),
+                ("微卷纹理烫", "文艺有型，增加发量感", "适合约会/休闲"),
+            ],
+            "avoid": [
+                ("过度贴头皮", "显没精神"),
+                ("厚齐刘海", "压抑五官显幼稚"),
+                ("过度油头", "显老气"),
+            ],
+            "styling": "吹干头顶蓬松，少量发泥抓出纹理",
+            "maintenance": "3-4周修剪两侧",
+            "colors": ["自然黑", "深棕", "冷茶色"],
+        },
+        "round": {
+            "face_name": "圆脸",
+            "face_desc": "可爱亲和，需要增加纵向高度拉长脸型",
+            "features": ["脸宽脸长接近", "下颌圆润", "颧骨较宽"],
+            "best_length": "顶部5-8cm",
+            "recommended": [
+                ("飞机头/上梳", "增加头顶高度拉长脸型", "适合日常/运动"),
+                ("侧分上梳", "利落有型，拉长比例", "适合职场"),
+                ("前刺碎发", "阳光精神，增加立体", "适合运动/休闲"),
+                ("短寸+两侧渐变", "干净利落，弱化圆润感", "适合运动"),
+            ],
+            "avoid": [
+                ("贴头皮齐刘海", "更显脸圆"),
+                ("两侧过宽", "横向扩张"),
+                ("中分长发", "暴露脸型"),
+            ],
+            "styling": "头顶吹高蓬松，两侧收紧渐变",
+            "maintenance": "2-3周修剪两侧",
+            "colors": ["自然黑", "深棕"],
+        },
+        "square": {
+            "face_name": "方脸",
+            "face_desc": "硬朗阳刚，适合利落发型",
+            "features": ["下颌骨明显", "额头宽阔", "脸部线条硬朗"],
+            "best_length": "3-6cm",
+            "recommended": [
+                ("短寸/圆寸", "硬汉风格，突出轮廓", "适合运动/日常"),
+                ("侧分上梳", "利落成熟，搭配下颌线", "适合职场"),
+                ("渐变短发", "干净利落，现代感", "适合日常/通勤"),
+                ("微侧分碎发", "柔和但不失阳刚", "适合约会"),
+            ],
+            "avoid": [
+                ("长发遮脸", "掩盖硬朗优势"),
+                ("厚重刘海", "压抑五官"),
+                ("蓬松爆炸头", "头部比例失调"),
+            ],
+            "styling": "保持两侧干净利落，顶部微抓纹理",
+            "maintenance": "2-3周修剪",
+            "colors": ["自然黑", "深棕"],
+        },
+        "long": {
+            "face_name": "长脸",
+            "face_desc": "纵向偏长，需要横向拓宽平衡",
+            "features": ["脸长明显大于脸宽", "额头偏高", "下巴偏长"],
+            "best_length": "3-5cm",
+            "recommended": [
+                ("齐刘海碎发", "缩短额头比例", "适合日常/校园"),
+                ("侧分微卷", "增加横向宽度", "适合约会/休闲"),
+                ("纹理烫+刘海", "柔和额头线条", "适合文艺/日常"),
+                ("短侧分+微刘海", "平衡纵向比例", "适合通勤"),
+            ],
+            "avoid": [
+                ("上梳飞机头", "更显脸长"),
+                ("短寸无刘海", "暴露脸长"),
+                ("头顶过度蓬松", "纵向延伸"),
+            ],
+            "styling": "刘海遮额头，避免头顶过高",
+            "maintenance": "3-4周修剪",
+            "colors": ["深棕", "暖茶色", "栗色"],
+        },
+        "heart": {
+            "face_name": "心形脸",
+            "face_desc": "额头宽下巴尖，需要平衡上下",
+            "features": ["额头较宽", "下巴尖", "颧骨突出"],
+            "best_length": "3-6cm",
+            "recommended": [
+                ("侧分上梳", "修饰额头宽度", "适合职场/商务"),
+                ("微分碎盖", "柔和额头，增加层次", "适合日常/校园"),
+                ("纹理烫", "增加发量感和质感", "适合约会"),
+                ("短侧分", "利落修饰额头", "适合通勤"),
+            ],
+            "avoid": [
+                ("两侧推光+顶部高", "上重下轻"),
+                ("无刘海露额头", "暴露宽额头"),
+                ("超短寸", "无修饰"),
+            ],
+            "styling": "侧分刘海修饰额头，两侧不要推太短",
+            "maintenance": "3-4周修剪",
+            "colors": ["自然黑", "深棕", "冷茶色"],
+        },
+        "diamond": {
+            "face_name": "菱形脸",
+            "face_desc": "颧骨突出，需要柔和两侧",
+            "features": ["颧骨最宽", "额头窄", "下巴尖"],
+            "best_length": "3-7cm",
+            "recommended": [
+                ("微分碎盖", "增加额头宽度感", "适合日常/校园"),
+                ("侧分纹理烫", "柔和颧骨", "适合约会/休闲"),
+                ("微卷侧分", "增加两侧丰满感", "适合通勤"),
+                ("蓬松微卷", "平衡颧骨突出", "适合文艺"),
+            ],
+            "avoid": [
+                ("两侧推光", "突出颧骨"),
+                ("贴头皮", "暴露颧骨宽度"),
+                ("高上梳", "暴露额头窄"),
+            ],
+            "styling": "两侧保持一定长度包裹颧骨，顶部微蓬松",
+            "maintenance": "3-4周修剪",
+            "colors": ["深棕", "冷茶色", "亚麻棕"],
+        },
+    },
+}
+
+
+def determine_face_shape(forehead_ratio=None, cheekbone_ratio=None, jawline_ratio=None):
+    """根据面部比例判定脸型（可选手动指定）"""
+    # 默认返回oval，实际应用中由AI分析
+    return "oval"
+
+
+def generate_hairstyle_report(user_name, photo_base64, analysis, gender="female"):
+    """生成发型美学升级报告 HTML"""
+    season = analysis.get("season", "秋柔")
+    face_shape = analysis.get("face_shape", "oval")
+
+    gender_data = HAIRSTYLE_DATA.get(gender, HAIRSTYLE_DATA["female"])
+    face_data = gender_data.get(face_shape, gender_data["oval"])
+
+    # 推荐发型
+    best_html = "".join(f'''<div style="background:#F8FFF8;border-radius:10px;padding:12px;flex:1;min-width:140px;border:1px solid #E0F0E0">
+        <div style="font-size:12px;color:#27AE60;font-weight:600;margin-bottom:4px">✓ {name}</div>
+        <div style="font-size:11px;color:#555">{desc}</div>
+        <div style="font-size:10px;color:#999;margin-top:4px">{scene}</div>
+    </div>''' for name, desc, scene in face_data["recommended"])
+
+    # 不推荐
+    avoid_html = "".join(f'''<div style="background:#FFF5F5;border-radius:10px;padding:12px;flex:1;min-width:140px;border:1px solid #F0E0E0">
+        <div style="font-size:12px;color:#C0392B;font-weight:600;margin-bottom:4px">✕ {name}</div>
+        <div style="font-size:11px;color:#555">{desc}</div>
+    </div>''' for name, desc in face_data["avoid"])
+
+    # 特征
+    features_html = "".join(f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
+                           f'<span style="position:absolute;left:0;color:#2C3E50">•</span>{f}</li>'
+                           for f in face_data["features"])
+
+    # 发色
+    color_map = {"黑": "#333333", "棕": "#5C3D28", "茶": "#8B6745", "灰": "#A89F91"}
+    def get_color_hex(c):
+        for kw, hex_val in color_map.items():
+            if kw in c:
+                return hex_val
+        return "#7A5436"
+    colors_html = "".join(f'<div style="display:inline-flex;flex-direction:column;align-items:center;margin:6px">'
+                          f'<div style="width:36px;height:36px;border-radius:50%;background:{get_color_hex(c)};border:2px solid #E0E0E0"></div>'
+                          f'<span style="font-size:9px;color:#666;margin-top:4px">{c}</span></div>'
+                          for c in face_data["colors"])
+
+    gender_label = "女士" if gender == "female" else "男士"
+
+    html = f'''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 发型美学升级报告 - {user_name}</title>
+<style>
+* {{ margin:0; padding:0; box-sizing:border-box; }}
+body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+       background:#F5F5F5; color:#2C3E50; max-width:860px; margin:0 auto;
+       padding:20px; line-height:1.6; }}
+.header {{ text-align:center; padding:30px 20px 16px; background:#FFF;
+           border-radius:16px; margin-bottom:16px; }}
+.header h1 {{ font-size:26px; color:#1B3A5C; font-weight:600; }}
+.header .sub {{ font-size:13px; color:#7F8C8D; margin-top:4px; }}
+.section {{ background:#FFF; border-radius:16px; padding:24px; margin:16px 0;
+           box-shadow:0 2px 12px rgba(0,0,0,0.04); }}
+.section-title {{ font-size:16px; color:#1B3A5C; font-weight:600; margin-bottom:16px;
+                  padding-bottom:8px; border-bottom:2px solid #EBF0F4; }}
+.profile-box {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
+.photo-box {{ border-radius:12px; overflow:hidden; background:#F0F0F0;
+              aspect-ratio:3/4; display:flex; align-items:center; justify-content:center;
+              border:2px solid #E0E0E0; position:relative; }}
+.photo-box img {{ width:100%; height:100%; object-fit:cover; }}
+.photo-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px;
+                border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
+.label-before {{ background:#7F8C8D; }}
+.label-after {{ background:#27AE60; }}
+.data-table {{ width:100%; border-collapse:collapse; margin:12px 0; }}
+.data-table td {{ padding:8px 12px; font-size:13px; border-bottom:1px solid #F0F0F0; }}
+.data-table td:first-child {{ color:#888; width:120px; }}
+.feature-list {{ list-style:none; padding:0; }}
+.guide-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }}
+.guide-card {{ background:#F8F9FA;border-radius:10px;padding:14px;text-align:center }}
+.guide-card h4 {{ font-size:13px;color:#2C3E50;margin-bottom:6px }}
+.guide-card p {{ font-size:11px;color:#666 }}
+.best-row {{ display:flex; gap:12px; flex-wrap:wrap; margin:12px 0 }}
+.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px;
+           border-top:1px solid #E8ECF0; margin-top:16px; }}
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>AI 发型美学升级报告</h1>
+    <div class="sub">Before & After Hairstyle Upgrade Report</div>
+</div>
+
+<div class="section">
+    <div class="profile-box">
+        <div>
+            <div class="photo-box">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>👤</div>'">
+                <div class="photo-label label-before">BEFORE</div>
+            </div>
+            <div style="margin-top:12px">
+                <div style="font-size:14px;font-weight:600;color:#2C3E50;margin-bottom:8px">Key Features 现状解析</div>
+                <table class="data-table">
+                    <tr><td>脸型</td><td>{face_data['face_name']}</td></tr>
+                    <tr><td>推荐长度</td><td>{face_data['best_length']}</td></tr>
+                    <tr><td>脸型特点</td><td>{face_data['face_desc']}</td></tr>
+                    <tr><td>特征分析</td><td><ul class="feature-list">{features_html}</ul></td></tr>
+                </table>
+            </div>
+        </div>
+        <div>
+            <div class="photo-box">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>✨</div>'">
+                <div class="photo-label label-after">AFTER（模拟）</div>
+            </div>
+            <div style="margin-top:12px">
+                <div style="font-size:14px;font-weight:600;color:#27AE60;margin-bottom:8px">UPGRADE 美学升级方向</div>
+                <div style="background:#F8FFF8;border-radius:10px;padding:14px">
+                    <div style="font-size:13px;color:#333;line-height:1.8">
+                        <b>01 刘海：</b>自然修饰额头，露出优势<br>
+                        <b>02 头顶：</b>提升蓬松度，增加高度<br>
+                        <b>03 两侧：</b>干净利落或包裹修饰<br>
+                        <b>04 层次：</b>轻盈层次，增强动感<br>
+                        <b>05 发尾：</b>修剪整齐，清爽干净<br>
+                        <b>06 发色：</b>自然深色系，低调显质感<br>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">✅ BEST OPTIONS 推荐发型方案</div>
+    <div class="best-row">{best_html}</div>
+</div>
+
+<div class="section">
+    <div class="section-title">❌ LESS FLATTERING 不推荐风格</div>
+    <div class="best-row">{avoid_html}</div>
+</div>
+
+<div class="section">
+    <div class="section-title">HAIR STYLE GUIDE 发型指南</div>
+    <div class="guide-grid">
+        <div class="guide-card">
+            <h4>✂️ 最佳长度</h4>
+            <p>{face_data['best_length']}</p>
+        </div>
+        <div class="guide-card">
+            <h4>✂️ 修剪重点</h4>
+            <p>头顶层次 + 两侧修饰<br>发尾轻薄处理</p>
+        </div>
+        <div class="guide-card">
+            <h4>💇 打理方式</h4>
+            <p>{face_data['styling']}</p>
+        </div>
+        <div class="guide-card">
+            <h4>📅 维护周期</h4>
+            <p>{face_data['maintenance']}</p>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">🎨 推荐发色</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">{colors_html}</div>
+</div>
+
+<div class="footer">
+    <p>⚠️ 本报告为 AI 发型美学视觉提案，仅供参考。实际发型建议请以专业发型师面诊为准。</p>
+    <p>文府 AI 形象诊断系统 · {gender_label}版 · {'datetime'}</p>
+</div>
+</body>
+</html>'''
+    # Fix the datetime placeholder
+    import datetime as dt
+    html = html.replace("{'datetime'}", dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
+    return html
 
 
 # ==================== 衣品升级改造数据 ====================
@@ -1415,14 +1857,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="文府 AI 形象诊断系统")
     parser.add_argument("--name", default="用户", help="用户名称")
     parser.add_argument("--photo", help="照片路径")
-    parser.add_argument("--mode", choices=["color", "facial", "style", "full"], default="full")
+    parser.add_argument("--mode", choices=["color", "facial", "style", "hairstyle", "full"], default="full")
     parser.add_argument("--undertone", choices=["暖", "冷", "暖中性", "冷中性"])
     parser.add_argument("--value", choices=["浅", "中", "中深", "深"])
     parser.add_argument("--saturation", choices=["柔和", "明亮", "中", "中高", "高", "极高"])
     parser.add_argument("--contrast", choices=["低", "中", "中高", "高", "极高"])
+    parser.add_argument("--gender", choices=["female", "male"], default="female", help="性别（影响发型和穿搭推荐）")
+    parser.add_argument("--face-shape", choices=["oval", "round", "square", "long", "heart", "diamond"], help="脸型（不指定则默认鹅蛋脸）")
     parser.add_argument("--style-theme", choices=list(STYLE_THEMES.keys()), help="指定风格主题（不指定则自动匹配）")
     parser.add_argument("--list", action="store_true", help="列出12季型")
     parser.add_argument("--list-styles", action="store_true", help="列出风格主题")
+    parser.add_argument("--list-faces", action="store_true", help="列出脸型分类")
     
     args = parser.parse_args()
     
@@ -1437,6 +1882,15 @@ if __name__ == "__main__":
         print()
         sys.exit(0)
     
+    if args.list_faces:
+        print("\n=== 脸型分类 ===")
+        for g in ["female", "male"]:
+            print(f"\n  {'女士' if g=='female' else '男士'}:")
+            for k, v in HAIRSTYLE_DATA[g].items():
+                print(f"    {k:8s} | {v['face_name']} | {v['face_desc']}")
+        print()
+        sys.exit(0)
+    
     result = run_diagnosis(
         user_name=args.name,
         photo_path=args.photo,
@@ -1444,7 +1898,9 @@ if __name__ == "__main__":
         undertone=args.undertone,
         value=args.value,
         saturation=args.saturation,
-        contrast=args.contrast
+        contrast=args.contrast,
+        gender=args.gender,
+        face_shape=args.face_shape
     )
     
     print("\n✅ 诊断完成！生成文件：")
