@@ -1,12 +1,44 @@
-# 文府 AI 形象诊断系统 (WenFu AI Image Diagnosis) v3.0
+# 文府 AI 形象诊断系统 (WenFu AI Image Diagnosis) v5.0
 
-> 纯Python实现的AI形象诊断工具 — 5合1完整报告：四季色彩诊断 + 五官美学 + 衣品升级 + 发型设计（男女区分）
+> GPT-4o Vision 自动分析 + 5合1完整报告：四季色彩 + 五官美学 + 衣品升级 + 发型设计（AI全自动）
+
+## 🤖 AI 增强功能
+
+### 安装依赖
+```bash
+pip install openai
+```
+
+### 快速使用
+
+#### AI 全自动诊断（推荐）
+```bash
+python3 wenfu_image_diagnosis.py --photo 照片.jpg --ai --mode master
+```
+- GPT-4o Vision 自动分析照片 → 12季型/6基色/妆容/6LOOK/发型/配饰
+- 生成5合1总报告（严格参照参考图排版）
+
+#### AI + After 效果图
+```bash
+python3 wenfu_image_diagnosis.py --photo 照片.jpg --ai --after-image --mode master
+```
+- 额外使用 GPT Image 2 生成穿搭改造效果图
+
+#### 交互式模式
+```bash
+python3 wenfu_image_diagnosis.py --photo 照片.jpg
+```
+
+#### 纯规则模式（无需API）
+```bash
+python3 wenfu_image_diagnosis.py --photo 照片.jpg --mode master --undertone 暖中性 --saturation 柔和
+```
 
 ## 📦 功能模块
 
 ### 1. 四季色彩诊断 (12型全覆盖)
-- 基于底调/明度/彩度/对比度四维参数判定12季型
-- 生成专业级色彩诊断卡（推荐色/强调色/避雷色）
+- AI自动判定：GPT-4o Vision 分析肤色底调/彩度/对比度
+- 生成专业级色彩诊断卡（推荐色/强调色/避雷色/基色）
 - 生成综合形象报告（色彩坐标/风格关键词/搭配建议）
 
 ### 2. AI 五官美学升级报告
@@ -15,97 +47,63 @@
 - 优先级矩阵（优先改善/可尝试/需评估/高谨慎）
 
 ### 3. AI 衣品升级改造报告
-- 5大风格主题智能匹配（根据季型自动推荐）
+- AI自动推荐：6套LOOK（通勤/休闲/社交/商务/周末/度假）
 - 色系选择（60/30/10法则）
-- 材质构成推荐
-- 廓形/比例策略
-- 3套场景穿搭Look
+- 材质构成推荐 + 廓形/比例策略
 - 关键单品升级指南
 
-### 4. AI 发型美学升级报告 💇 NEW!
+### 4. AI 发型美学升级报告
 - **男女区分适配**：女士6种脸型 / 男士6种脸型
-- 脸型分析：鹅蛋/圆/方/长/心形/菱形
-- 推荐发型方案（4种+适用场景）
-- 不推荐风格（3种避雷+原因）
+- AI推荐发型方案（4种+适用场景）
 - 实用指南：最佳长度/修剪重点/打理方式/维护周期/推荐发色
 
-## 🚀 快速开始
-
-```bash
-# 完整5合1报告（女生圆脸）
-python3 wenfu_image_diagnosis.py \
-  --name "小美" \
-  --gender female --face-shape round \
-  --undertone 暖中性 --value 中 --saturation 柔和 --contrast 中
-
-# 男生方脸完整报告
-python3 wenfu_image_diagnosis.py \
-  --name "小明" \
-  --gender male --face-shape square \
-  --undertone 冷 --value 中 --saturation 中 --contrast 高
-```
+### 5. 5合1全能总报告 (master mode) ⭐ NEW
+- 一张图集成全部5大模块
+- 严格参照参考图模板排版
 
 ## 📋 参数说明
 
 | 参数 | 说明 | 选项 |
 |------|------|------|
 | `--name` | 用户名称 | 任意字符串 |
-| `--photo` | 照片路径（可选） | 文件路径 |
-| `--mode` | 报告类型 | `color` / `facial` / `style` / `hairstyle` / `full` |
-| `--gender` | 性别 | `female` / `male`（影响发型和穿搭推荐） |
+| `--photo` | 照片路径 | 文件路径 |
+| `--mode` | 报告类型 | `master`/`full`/`color`/`image`/`facial`/`style`/`hairstyle` |
+| `--ai` | 启用 GPT-4o 自动分析 | flag |
+| `--after-image` | 启用 GPT Image 2 生图 | flag |
+| `--api-key` | OpenAI API Key | `sk-...` 或环境变量 `OPENAI_API_KEY` |
+| `--gender` | 性别 | `female` / `male` |
 | `--face-shape` | 脸型 | `oval` / `round` / `square` / `long` / `heart` / `diamond` |
-| `--undertone` | 底调 | `暖` / `冷` / `暖中性` / `冷中性` |
-| `--value` | 明度 | `浅` / `中` / `中深` / `深` |
-| `--saturation` | 彩度 | `柔和` / `明亮` / `中` / `中高` / `高` / `极高` |
-| `--contrast` | 对比度 | `低` / `中` / `中高` / `高` / `极高` |
-| `--style-theme` | 指定风格 | 韩系轻潮 / 日系极简 / 美式复古 / 通勤高级感 / 温柔知性 |
-
-## 💇 发型模块详情
-
-### 脸型分类（男女各6种）
-
-| 脸型 | 女士推荐发型 | 男士推荐发型 |
-|------|------------|------------|
-| 鹅蛋脸 | 慵懒波浪卷、锁骨发 | 韩式微分碎盖、侧分油头 |
-| 圆脸 | 侧分长刘海+微卷 | 飞机头、前刺碎发 |
-| 方脸 | 大波浪侧分、层次长卷 | 短寸、渐变短发 |
-| 长脸 | 空气刘海+波浪卷 | 齐刘海碎发、纹理烫 |
-| 心形脸 | 侧分长刘海、八字刘海 | 侧分上梳、微分碎盖 |
-| 菱形脸 | 八字刘海+微卷 | 微分碎盖、侧分纹理烫 |
-
-## 📁 输出文件
-
-报告生成到 `wenfu_output/image_diagnosis/` 目录：
-
-- `color_card_*.html` — 四季色彩诊断卡
-- `image_report_*.html` — 综合形象报告
-- `facial_report_*.html` — 五官美学升级报告
-- `style_report_*.html` — 衣品升级改造报告
-- `hairstyle_report_*.html` — 发型美学升级报告 ⭐ NEW
-- `analysis_data_*.json` — 分析数据
 
 ## 💰 商业模式
 
-1. **免费基础版**：色彩类型判定 + 推荐色卡（引流）
-2. **付费完整版**（9.9元/次）：5份完整报告
-3. **企业团购**：闺蜜团、美妆店、理发店、服装店合作
+| 版本 | 功能 | 定价 |
+|------|------|------|
+| 免费版 | 纯规则模式（手动输入参数） | 免费 |
+| AI标准版 | GPT-4o 分析 + 5合1报告 | 9.9元/次 |
+| AI尊享版 | GPT-4o + After效果图 + 5合1报告 | 19.9元/次 |
 
 ## 🛠️ 技术特点
 
-- 纯Python实现，零重型依赖（无需 cv2/Pillow）
-- 自动生成专业级HTML报告
-- 季型→风格智能匹配引擎
+- GPT-4o Vision 自动分析照片（12季型/6基色/妆容/LOOK/发型/配饰）
+- GPT Image 2 生成 After 效果图（保持面部一致）
+- 3次重试 + JSON自动提取 + 降级规则模式
+- 5合1总报告严格参照参考图排版
 - 男女发型区分适配
 - 支持照片base64嵌入
-- 可扩展为微信/小程序入口
 
 ## 📝 更新日志
+
+### v5.0.0 (2026-04-28) - AI 增强版
+- 新增 GPT-4o Vision 自动分析模块
+- 新增 GPT Image 2 After 效果图生成
+- 新增 5合1全能总报告 (master mode)
+- 新增交互式 API Key 获取
+- 3次重试 + JSON提取容错 + 降级规则模式
+- 5个HTML生成器严格参照参考图重构
 
 ### v3.0.0 (2026-04-28)
 - 新增发型美学升级报告模块
 - 男女区分适配（各6种脸型，各4推荐+3避雷）
-- 脸型分析：鹅蛋/圆/方/长/心形/菱形
-- 5合1完整报告生成
 
 ### v2.0.0 (2026-04-27)
 - 新增衣品升级改造报告模块
