@@ -19,7 +19,16 @@ import os
 import sys
 import base64
 import datetime
+import re
+import time
 from pathlib import Path
+
+# ==================== AI API 模块 ====================
+try:
+    from openai import OpenAI
+    HAS_OPENAI = True
+except ImportError:
+    HAS_OPENAI = False
 
 # ==================== 配置 ====================
 OUTPUT_DIR = Path.home() / "wenfu_output" / "image_diagnosis"
@@ -395,6 +404,243 @@ FACIAL_ANALYSIS_TEMPLATES = {
         "priority": "高"
     }
 }
+
+
+
+# ==================== GPT-4o Vision 分析模块 ====================
+
+GPT4O_VISION_PROMPT = """你是一位全能形象诊断专家。请分析这张照片，严格按照以下JSON格式输出分析结果：
+
+{{
+  "season": "秋柔",
+  "subtype": "Soft Autumn",
+  "undertone": "暖中性",
+  "value": "中",
+  "saturation": "柔和",
+  "contrast": "中",
+  "style_keywords": ["柔和", "知性", "温婉", "老钱风"],
+  "base_colors": {{
+    "cheek": {{"name": "桃杏色", "hex": "#F3E5D0"}},
+    "mid_face": {{"name": "暖米色", "hex": "#E8D5C4"}},
+    "neck": {{"name": "乳白色", "hex": "#F5EDE4"}},
+    "lips": {{"name": "暮色玫瑰", "hex": "#B87B7B"}},
+    "hair": {{"name": "深茶棕", "hex": "#5C3D28"}},
+    "eyes": {{"name": "深棕", "hex": "#3D2B1F"}}
+  }},
+  "makeup": {{
+    "brows": [{{"name": "柔雾棕", "hex": "#6B4E34"}}, {{"name": "茶棕", "hex": "#8B6745"}}],
+    "eyeshadow": [{{"name": "奶茶", "hex": "#D4B890"}}, {{"name": "驼色", "hex": "#B8926E"}}, {{"name": "暖棕", "hex": "#8B5A3C"}}, {{"name": "砖红", "hex": "#A05C42"}}, {{"name": "香槟", "hex": "#E6D0B0"}}],
+    "blush": [{{"name": "蜜桃橘", "hex": "#E8A888"}}, {{"name": "豆沙粉", "hex": "#D09585"}}],
+    "lips": [{{"name": "豆沙裸粉", "hex": "#C88F7C"}}, {{"name": "枫糖棕", "hex": "#A46C55"}}, {{"name": "番茄橘", "hex": "#C06848"}}, {{"name": "暖奶茶", "hex": "#B0876E"}}],
+    "philosophy": "自然柔和 · 低饱和 · 温暖感 · 提升亲和力"
+  }},
+  "outfit_styles": [
+    {{"scene": "通勤", "outfit": "燕麦米V领针织 + 驼色阔腿裤", "note": "简约干练舒适"}},
+    {{"scene": "休闲", "outfit": "豆沙粉T恤 + 卡其A字半裙", "note": "松弛自在"}},
+    {{"scene": "社交", "outfit": "暮色玫瑰方领针织裙", "note": "温柔精致"}},
+    {{"scene": "商务", "outfit": "奶茶米西装 + 米白衬衫+直筒裤", "note": "专业利落"}},
+    {{"scene": "周末", "outfit": "茶绿宽松毛衣 + 米色直筒牛仔", "note": "自然随性"}},
+    {{"scene": "度假", "outfit": "陶土橘V领亚麻连衣裙", "note": "轻盈度假风"}}
+  ],
+  "hairstyles": [
+    {{"name": "锁骨发", "desc": "修饰脸型百搭"}},
+    {{"name": "中长层次", "desc": "自然垂坠"}},
+    {{"name": "C卷", "desc": "温柔气质"}},
+    {{"name": "温柔偏分", "desc": "优雅知性"}}
+  ],
+  "hair_colors": [
+    {{"name": "暖棕茶", "hex": "#5C3D28"}},
+    {{"name": "栗子棕", "hex": "#6B4423"}},
+    {{"name": "焦糖棕", "hex": "#7A5436"}},
+    {{"name": "奶茶棕", "hex": "#8B6745"}}
+  ],
+  "accessories": {{
+    "jewelry": ["小金饰耳环", "细链项链", "软皮手包"],
+    "glasses": [{{"name": "圆框玳瑁", "desc": "复古知性"}}, {{"name": "方圆琥珀金", "desc": "精致高级"}}],
+    "contacts": [{{"name": "暖棕", "hex": "#5C3D28"}}, {{"name": "蜂蜜棕", "hex": "#8B6745"}}, {{"name": "深琥珀", "hex": "#6B4E34"}}]
+  }},
+  "key_recommendations": [
+    {{"title": "首选暖色调", "desc": "奶茶色、驼色、茶绿"}},
+    {{"title": "金属首饰", "desc": "选暖金系列"}},
+    {{"title": "发色推荐", "desc": "暖棕茶色系"}},
+    {{"title": "妆容风格", "desc": "柔雾低饱和"}},
+    {{"title": "穿搭轮廓", "desc": "柔和+垂坠+腰线"}},
+    {{"title": "面料选择", "desc": "哑光棉麻羊毛"}}
+  ],
+  "avoid_colors": [
+    {{"name": "荧光粉", "hex": "#FF1493", "reason": "高饱和冷调与暖中性冲突"}},
+    {{"name": "纯黑", "hex": "#000000", "reason": "过于沉重压住柔和气质"}},
+    {{"name": "正红", "hex": "#FF0000", "reason": "高纯度冷红不协调"}},
+    {{"name": "冰蓝", "hex": "#00BFFF", "reason": "冷调亮色与暖底调相冲"}},
+    {{"name": "冷白", "hex": "#FFFFFF", "reason": "纯白太刺眼，应选暖白"}},
+    {{"name": "亮紫", "hex": "#9B30FF", "reason": "高饱和冷紫不和谐"}}
+  ]
+}}
+
+注意：
+1. 只输出JSON，不要任何其他文字
+2. 所有颜色必须有准确的HEX值
+3. 季型必须从12季型中选择：春暖/春浅/春亮/夏浅/夏柔/夏冷/秋柔/秋深/秋暖/冬冷/冬深/冬亮
+4. 分析要基于照片中人物的真实肤色、发色、五官特征
+"""
+
+GPT_IMAGE2_PROMPT = """Based on this photo, generate a fashion upgrade showing the same person in a stylish outfit.
+
+Style: {style}
+Colors: {colors}
+Vibe: {vibe}
+
+Requirements:
+- Keep the same person's face identical to the original photo
+- Show them wearing a fashionable outfit matching the recommended color palette
+- Natural daylight, clean background, photorealistic style
+- Same pose and angle as original photo
+- High quality, professional fashion photography look"""
+
+
+def analyze_photo_with_gpt4o(photo_path, api_key, retries=3):
+    """使用 GPT-4o Vision 分析照片，返回结构化JSON"""
+    if not HAS_OPENAI:
+        print("[ERROR] openai 库未安装，请运行: pip install openai")
+        return None
+    
+    try:
+        client = OpenAI(api_key=api_key)
+        
+        with open(photo_path, "rb") as f:
+            img_b64 = base64.b64encode(f.read()).decode()
+        
+        for attempt in range(retries):
+            try:
+                print(f"  📸 正在分析照片... (尝试 {attempt+1}/{retries})")
+                response = client.chat.completions.create(
+                    model="gpt-4o",
+                    messages=[{
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": GPT4O_VISION_PROMPT},
+                            {"type": "image_url", "image_url": {
+                                "url": f"data:image/jpeg;base64,{img_b64}",
+                                "detail": "high"
+                            }}
+                        ]
+                    }],
+                    response_format={"type": "json_object"},
+                    temperature=0.3,
+                    max_tokens=4000
+                )
+                
+                result = response.choices[0].message.content
+                # 解析JSON
+                analysis = json.loads(result)
+                print(f"  ✅ 分析完成: {analysis.get('season', '未知')} 季型")
+                return analysis
+                
+            except json.JSONDecodeError as e:
+                print(f"  ⚠️ JSON解析失败 (尝试 {attempt+1}): {e}")
+                # 尝试从响应中提取JSON
+                match = re.search(r'\{.*\}', result, re.DOTALL)
+                if match:
+                    try:
+                        return json.loads(match.group())
+                    except:
+                        pass
+                if attempt == retries - 1:
+                    print("  ❌ JSON解析失败，降级到规则模式")
+                    return None
+                    
+            except Exception as e:
+                print(f"  ⚠️ API调用失败 (尝试 {attempt+1}): {e}")
+                if attempt < retries - 1:
+                    time.sleep(2 ** attempt)
+                else:
+                    print("  ❌ API调用失败，降级到规则模式")
+                    return None
+                    
+    except Exception as e:
+        print(f"  ❌ 初始化失败: {e}")
+        return None
+
+
+def generate_after_image_with_gpt2(photo_path, style_prompt, api_key, output_path=None):
+    """使用 GPT Image 2 生成 After 效果图"""
+    if not HAS_OPENAI:
+        print("[ERROR] openai 库未安装")
+        return None
+    
+    try:
+        client = OpenAI(api_key=api_key)
+        
+        with open(photo_path, "rb") as f:
+            img_data = f.read()
+        
+        print("  🎨 正在生成 After 效果图...")
+        response = client.images.generate(
+            model="gpt-image-2",
+            prompt=style_prompt,
+            image=img_data,
+            n=1,
+            size="1024x1024"
+        )
+        
+        # 保存结果
+        if output_path is None:
+            output_path = str(OUTPUT_DIR / f"after_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.png")
+        
+        # 如果返回的是URL，下载图片
+        if hasattr(response.data[0], 'url') and response.data[0].url:
+            import urllib.request
+            urllib.request.urlretrieve(response.data[0].url, output_path)
+            print(f"  ✅ After效果图已保存: {output_path}")
+            return output_path
+        
+        # 如果返回的是base64
+        if hasattr(response.data[0], 'b64_json') and response.data[0].b64_json:
+            with open(output_path, "wb") as f:
+                f.write(base64.b64decode(response.data[0].b64_json))
+            print(f"  ✅ After效果图已保存: {output_path}")
+            return output_path
+            
+    except Exception as e:
+        print(f"  ❌ 生图失败: {e}")
+        return None
+
+
+def get_api_key_interactive():
+    """交互式获取 API Key"""
+    print("\n" + "="*50)
+    print("文府 AI 形象诊断系统 v5.0 - AI 增强版")
+    print("="*50)
+    print("\n请选择分析模式:")
+    print("  [1] GPT-4o Vision + GPT Image 2 (AI全自动)")
+    print("  [2] 纯规则模式 (手动输入参数)")
+    print("  [3] GPT-4o 分析 + 规则报告 (半自动)")
+    
+    while True:
+        choice = input("\n选择 [1/2/3]: ").strip()
+        if choice in ["1", "2", "3"]:
+            break
+        print("请输入 1/2/3")
+    
+    if choice == "2":
+        return "rules", None
+    
+    # 需要API Key
+    print("\n请输入 OpenAI API Key:")
+    api_key = input("> ").strip()
+    
+    # 验证连接
+    print("\n正在验证 API 连接...")
+    try:
+        client = OpenAI(api_key=api_key)
+        client.models.list(limit=1)
+        print("  ✅ API 连接成功!")
+        return "openai", api_key
+    except Exception as e:
+        print(f"  ❌ API 连接失败: {e}")
+        print("  降级到规则模式...")
+        return "rules", None
+
 
 # ==================== HTML报告生成 ====================
 def generate_color_report(user_name, photo_base64, analysis):
@@ -2138,7 +2384,7 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 
 
 
-def run_diagnosis(user_name="用户", photo_path=None, mode="full",
+def run_diagnosis(user_name="用户", photo_path=None, mode="full", ai_analysis=None,
                   undertone=None, value=None, saturation=None, contrast=None,
                   gender="female", face_shape=None):
     """
@@ -2161,11 +2407,15 @@ def run_diagnosis(user_name="用户", photo_path=None, mode="full",
     results = {}
     output_files = []
     
-    # 自动判定季型（如果提供了参数）
+    # 自动判定季型（如果提供了参数或AI分析）
     if undertone and value and saturation and contrast:
         season = determine_season(undertone, value, saturation, contrast)
     else:
         season = "秋柔"  # 默认值，实际应用中由AI分析
+    
+    # 如果是AI模式，使用AI分析结果覆盖默认值
+    if ai_analysis:
+        season = ai_analysis.get("season", season)
     
     analysis = {
         "season": season,
@@ -2173,6 +2423,15 @@ def run_diagnosis(user_name="用户", photo_path=None, mode="full",
         "timestamp": datetime.datetime.now().isoformat(),
         "gender": gender,
         "face_shape": face_shape or "oval",
+        "style_keywords": ai_analysis.get("style_keywords", []) if ai_analysis else [],
+        "base_colors": {},
+        "makeup": ai_analysis.get("makeup", {}) if ai_analysis else {},
+        "outfit_styles": [(o.get("scene",""), o.get("outfit",""), o.get("note","")) for o in ai_analysis.get("outfit_styles", [])] if ai_analysis else [],
+        "hairstyles": [(h.get("name",""), h.get("desc","")) for h in ai_analysis.get("hairstyles", [])] if ai_analysis else [],
+        "hair_color_hex": [(h.get("name",""), h.get("hex","")) for h in ai_analysis.get("hair_colors", [])] if ai_analysis else [],
+        "accessories": ai_analysis.get("accessories", {}) if ai_analysis else {},
+        "key_recommendations": [(r.get("title",""), r.get("desc","")) for r in ai_analysis.get("key_recommendations", [])] if ai_analysis else [],
+        "avoids": [(a.get("name",""), a.get("reason","")) for a in ai_analysis.get("avoid_colors", [])[:5]] if ai_analysis else [],
         "facial": {
             "observations": {
                 "眉毛": FACIAL_ANALYSIS_TEMPLATES["眉毛"]["observations"][:2],
@@ -2274,8 +2533,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="文府 AI 形象诊断系统 v5.0")
     parser.add_argument("--name", default="用户", help="用户名称")
     parser.add_argument("--photo", help="照片路径")
-    parser.add_argument("--mode", choices=["color", "image", "facial", "style", "hairstyle", "master", "full"], default="full",
-                       help="报告类型: color=色彩卡, image=形象总报告, facial=五官美学, style=衣品升级, hairstyle=发型美学, master=5合1总报告, full=全部")
+    parser.add_argument("--mode", choices=["color", "image", "facial", "style", "hairstyle", "master", "full"], default="full")
     parser.add_argument("--undertone", choices=["暖", "冷", "暖中性", "冷中性"])
     parser.add_argument("--value", choices=["浅", "中", "中深", "深"])
     parser.add_argument("--saturation", choices=["柔和", "明亮", "中", "中高", "高", "极高"])
@@ -2283,6 +2541,9 @@ if __name__ == "__main__":
     parser.add_argument("--gender", choices=["female", "male"], default="female", help="性别")
     parser.add_argument("--face-shape", choices=["oval", "round", "square", "long", "heart", "diamond"], help="脸型")
     parser.add_argument("--style-theme", choices=list(STYLE_THEMES.keys()), help="指定风格主题")
+    parser.add_argument("--ai", action="store_true", help="使用 GPT-4o Vision 自动分析照片")
+    parser.add_argument("--api-key", help="OpenAI API Key (或使用环境变量 OPENAI_API_KEY)")
+    parser.add_argument("--after-image", action="store_true", help="使用 GPT Image 2 生成 After 效果图")
     parser.add_argument("--list", action="store_true", help="列出12季型")
     parser.add_argument("--list-styles", action="store_true", help="列出风格主题")
     parser.add_argument("--list-faces", action="store_true", help="列出脸型分类")
@@ -2309,10 +2570,31 @@ if __name__ == "__main__":
         print()
         sys.exit(0)
     
+    # AI 模式
+    ai_analysis = None
+    if args.ai and args.photo:
+        api_key = args.api_key or os.environ.get("OPENAI_API_KEY", "")
+        if not api_key:
+            mode_choice, api_key = get_api_key_interactive()
+            if mode_choice == "rules":
+                print("  使用规则模式...")
+            else:
+                ai_analysis = analyze_photo_with_gpt4o(args.photo, api_key)
+        else:
+            ai_analysis = analyze_photo_with_gpt4o(args.photo, api_key)
+        
+        # 生成 After 效果图
+        if args.after_image and ai_analysis and api_key:
+            style = ai_analysis.get("outfit_styles", [{}])[0].get("outfit", "stylish casual")
+            colors = ", ".join([c.get("name", "") for c in ai_analysis.get("hair_colors", [])[:3]])
+            prompt = GPT_IMAGE2_PROMPT.format(style=style, colors=colors, vibe="elegant and refined")
+            after_path = generate_after_image_with_gpt2(args.photo, prompt, api_key)
+    
     result = run_diagnosis(
         user_name=args.name,
         photo_path=args.photo,
         mode=args.mode,
+        ai_analysis=ai_analysis,
         undertone=args.undertone,
         value=args.value,
         saturation=args.saturation,
