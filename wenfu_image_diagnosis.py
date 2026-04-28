@@ -198,6 +198,33 @@ COLOR_SEASONS = {
         "metal": "古铜、深金、做旧金", "fabric": "厚羊毛、皮革、天鹅绒",
         "makeup": "深邃暖调、砖红唇、烟熏感",
     },
+    "秋柔": {
+        "type": "Autumn", "subtype": "Soft Autumn",
+        "undertone": "暖中性", "value": "中", "saturation": "柔和", "contrast": "中",
+        "keywords": ["柔和", "知性", "温婉", "老钱风"],
+        "desc": "「柔和温婉，如秋日暖阳般温润知性，自带老钱风质感。」",
+        "recommended": [
+            ("燕麦米白", "#F3E5D0"), ("奶茶米", "#D4BFA4"), ("驼色", "#A78B6A"),
+            ("陶土橘", "#C77D5C"), ("豆沙粉", "#D4A495"), ("暮色玫瑰", "#B87B7B"),
+            ("茶绿", "#8A9A5B"), ("雾灰绿", "#92A092"), ("狗尾草绿", "#A4AF91"),
+            ("柔紫", "#A691A3"), ("灰蓝", "#7890A0"), ("芥末黄", "#B8A055"),
+            ("砖红", "#A85A48"), ("暗金棕", "#8B6F47"), ("深可可", "#5C4838"),
+        ],
+        "accents": [("砖红", "#A85A48"), ("芥末黄", "#B8A055"), ("墨绿", "#4A5D4A"),
+                    ("深茶棕", "#6B4E34"), ("枫叶红", "#A0522D"), ("古铜金", "#8B6B3D")],
+        "usable": [("象牙白", "#F0E9D6"), ("柔灰蓝", "#8FA3AD"), ("暖灰", "#9D9489"), ("浅紫灰", "#B0A3AC")],
+        "avoid": [
+            ("荧光粉", "#FF1493"), ("纯黑", "#000000"), ("正红", "#FF0000"),
+            ("冰蓝", "#00BFFF"), ("冷白", "#FFFFFF"), ("亮紫", "#9B30FF"),
+        ],
+        "secondary_suitable": [
+            ("珊瑚粉", "#E89080"), ("浅橄榄", "#B3A580"), ("深墨绿", "#3B4D3B"),
+            ("浅米驼", "#CDB89B"), ("柔玫瑰金", "#B89088"), ("浅灰紫", "#AFA0B0"),
+        ],
+        "hair": ["深茶棕", "暖金棕", "栗子色", "焦糖棕"],
+        "metal": "暖金、古铜、玫瑰金", "fabric": "棉麻、针织、灯芯绒、羊绒",
+        "makeup": "柔雾自然风、低饱和暖色调、奶茶色唇妆",
+    },
     "秋暖": {
         "type": "Autumn", "subtype": "Warm Autumn",
         "undertone": "暖", "value": "中", "saturation": "中高", "contrast": "中",
@@ -371,10 +398,25 @@ FACIAL_ANALYSIS_TEMPLATES = {
 
 # ==================== HTML报告生成 ====================
 def generate_color_report(user_name, photo_base64, analysis):
-    """生成色彩诊断卡 HTML"""
+    """生成色彩诊断卡 HTML（严格参照诊断卡模板）"""
     season_data = COLOR_SEASONS[analysis["season"]]
     season_key = analysis["season"]
     
+    # 本人基色（参照模板左侧）
+    base_colors = analysis.get("base_colors", {
+        "cheek": ("脸颊", "#F3E5D0"), "mid_face": ("中庭", "#E8D5C4"), "neck": ("颈部", "#F5EDE4"),
+        "lips": ("唇色", "#B87B7B"), "hair": ("发色", "#5C4838"), "eyes": ("瞳色", "#3D2B1F")
+    })
+    base_colors_html = ""
+    for key, (name, hex_color) in base_colors.items():
+        label = "本人基色" if key == "cheek" else ""
+        base_colors_html += f'''
+        <div class="base-color">
+            <div style="background-color:{hex_color};width:48px;height:48px;border-radius:50%;border:2px solid rgba(107,66,38,0.15)"></div>
+            <span style="font-size:10px;color:#8B7355;margin-top:4px;text-align:center;display:block">{name}</span>
+        </div>'''
+    
+    # 推荐色（15色网格）
     recommended_html = ""
     for name, hex_color in season_data["recommended"][:15]:
         recommended_html += f'''
@@ -384,6 +426,25 @@ def generate_color_report(user_name, photo_base64, analysis):
             <span style="font-size:8px;color:#A09080;font-family:monospace">{hex_color}</span>
         </div>'''
     
+    # 强调色
+    accents_html = ""
+    for name, hex_color in season_data.get("accents", [])[:6]:
+        accents_html += f'''
+        <div class="color-swatch">
+            <div style="background-color:{hex_color};width:64px;height:40px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
+            <span style="font-size:9px;color:#6B5B4B;margin-top:3px;text-align:center;display:block">{name}</span>
+        </div>'''
+    
+    # 可用色
+    usable_html = ""
+    for name, hex_color in season_data.get("usable", [])[:4]:
+        usable_html += f'''
+        <div class="color-swatch">
+            <div style="background-color:{hex_color};width:64px;height:40px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
+            <span style="font-size:9px;color:#6B5B4B;margin-top:3px;text-align:center;display:block">{name}</span>
+        </div>'''
+    
+    # 避雷色（带删除线标记）
     avoid_html = ""
     for name, hex_color in season_data.get("avoid", [])[:6]:
         avoid_html += f'''
@@ -394,21 +455,69 @@ def generate_color_report(user_name, photo_base64, analysis):
             <div style="position:absolute;top:12px;left:12px;right:12px;bottom:12px;border:2px solid #C0392B;border-radius:6px"></div>
         </div>'''
     
-    accents_html = ""
-    for name, hex_color in season_data.get("accents", [])[:6]:
-        accents_html += f'''
+    # 次适合色
+    secondary_html = ""
+    for name, hex_color in season_data.get("secondary_suitable", [])[:6]:
+        secondary_html += f'''
+        <div class="color-swatch" style="opacity:0.85">
+            <div style="background-color:{hex_color};width:56px;height:44px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
+            <span style="font-size:9px;color:#6B5B4B;margin-top:3px;text-align:center;display:block">{name}</span>
+            <span style="font-size:8px;color:#A09080;font-family:monospace">{hex_color}</span>
+        </div>'''
+    
+    # 中性色（参照模板右侧）
+    neutral_colors = analysis.get("neutral_colors", season_data.get("neutral_colors", []))
+    neutral_html = ""
+    if not neutral_colors and "accents" in season_data:
+        neutral_colors = season_data.get("accents", [])[:6]
+    for name, hex_color in (neutral_colors or [])[:6]:
+        if isinstance(name, str) and isinstance(hex_color, str) and hex_color.startswith("#"):
+            pass
+        elif isinstance(name, tuple):
+            name, hex_color = name
+        else:
+            continue
+        neutral_html += f'''
         <div class="color-swatch">
-            <div style="background-color:{hex_color};width:64px;height:40px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
+            <div style="background-color:{hex_color};width:56px;height:44px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
             <span style="font-size:9px;color:#6B5B4B;margin-top:3px;text-align:center;display:block">{name}</span>
         </div>'''
     
-    usable_html = ""
-    for name, hex_color in season_data.get("usable", [])[:4]:
-        usable_html += f'''
+    # 最适合色（参照模板右侧顶部）
+    best_colors = analysis.get("best_colors", season_data.get("recommended", [])[:4])
+    best_html = ""
+    for item in best_colors[:4]:
+        if isinstance(item, tuple):
+            name, hex_color = item
+            reason = ""
+        elif isinstance(item, dict):
+            name = item.get("name", "")
+            hex_color = item.get("hex", "")
+            reason = item.get("reason", "")
+        else:
+            continue
+        best_html += f'''
         <div class="color-swatch">
-            <div style="background-color:{hex_color};width:64px;height:40px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)"></div>
-            <span style="font-size:9px;color:#6B5B4B;margin-top:3px;text-align:center;display:block">{name}</span>
+            <div style="background-color:{hex_color};width:80px;height:60px;border-radius:8px;border:2px solid rgba(107,66,38,0.2)"></div>
+            <span style="font-size:11px;color:#6B4226;margin-top:4px;text-align:center;display:block;font-weight:500">{name}</span>
+            <span style="font-size:9px;color:#A09080;font-family:monospace">{hex_color}</span>
         </div>'''
+    
+    # 风格关键词
+    keywords = analysis.get("style_keywords", season_data.get("keywords", [])[:4])
+    keywords_html = "".join(f'<span class="keyword">{kw}</span>' for kw in (keywords or [])[:4])
+    
+    # 关键提示
+    key_tips = analysis.get("key_tips", [
+        f"底调偏{season_data['undertone']}，优先选择与底调协调的颜色",
+        f"彩度{season_data['saturation']}，选择相应饱和度的颜色",
+        f"对比度{season_data['contrast']}，保持穿搭过渡自然",
+        f"首饰选{season_data['metal']}",
+        f"妆容风格：{season_data['makeup']}"
+    ])
+    key_tips_html = "".join(f'<div style="font-size:12px;color:#8B7355;margin:4px 0;padding-left:16px;position:relative">'
+                           f'<span style="position:absolute;left:0;color:#6B4226">•</span>{tip}</div>'
+                           for tip in (key_tips or [])[:5])
     
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -419,29 +528,29 @@ def generate_color_report(user_name, photo_base64, analysis):
 <style>
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-       background:#F5EDE4; color:#3D2B1F; max-width:860px; margin:0 auto;
+       background:#F5EDE4; color:#3D2B1F; max-width:900px; margin:0 auto;
        padding:20px; line-height:1.6; }}
-.header {{ text-align:center; padding:30px 20px 20px; }}
-.header h1 {{ font-size:28px; letter-spacing:4px; color:#6B4226; font-weight:300; }}
-.header h2 {{ font-size:14px; color:#A08060; font-weight:400; letter-spacing:2px; margin-top:4px; }}
-.section {{ background:#FFFDF8; border-radius:16px; padding:24px; margin:16px 0;
+.header {{ text-align:center; padding:30px 20px 20px; background:#FFFDF8; border-radius:16px 16px 0 0; margin-bottom:0; }}
+.header h1 {{ font-size:32px; letter-spacing:6px; color:#6B4226; font-weight:300; }}
+.header h2 {{ font-size:16px; color:#A08060; font-weight:400; letter-spacing:3px; margin-top:4px; }}
+.section {{ background:#FFFDF8; border-radius:16px; padding:24px; margin:0 0 16px 0;
            box-shadow:0 2px 12px rgba(107,66,38,0.06); }}
 .section-title {{ font-size:16px; color:#6B4226; font-weight:600; margin-bottom:16px;
                   padding-bottom:8px; border-bottom:1px solid #EDE0D0; letter-spacing:1px; }}
-.profile-row {{ display:flex; gap:20px; align-items:flex-start; }}
-.photo-box {{ width:200px; height:260px; border-radius:12px; overflow:hidden;
+.profile-row {{ display:flex; gap:24px; align-items:flex-start; }}
+.photo-box {{ width:220px; height:280px; border-radius:12px; overflow:hidden;
               background:#F0E6D6; display:flex; align-items:center; justify-content:center;
               border:2px solid #EDE0D0; flex-shrink:0; }}
 .photo-box img {{ width:100%; height:100%; object-fit:cover; }}
 .info-panel {{ flex:1; }}
 .info-table {{ width:100%; border-collapse:collapse; margin:12px 0; }}
-.info-table td {{ padding:6px 12px; font-size:13px; border-bottom:1px solid #F0E6D6; }}
+.info-table td {{ padding:8px 12px; font-size:13px; border-bottom:1px solid #F0E6D6; }}
 .info-table td:first-child {{ color:#8B7355; font-weight:500; width:90px; }}
 .season-badge {{ display:inline-block; background:#6B4226; color:#FFF;
-                 padding:4px 16px; border-radius:20px; font-size:14px;
+                 padding:6px 20px; border-radius:24px; font-size:15px;
                  letter-spacing:2px; margin:8px 0; }}
 .keywords {{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }}
-.keyword {{ background:#F5EDE4; padding:4px 14px; border-radius:16px;
+.keyword {{ background:#F5EDE4; padding:6px 16px; border-radius:20px;
            font-size:12px; color:#8B7355; }}
 .color-grid {{ display:flex; flex-wrap:wrap; gap:10px; }}
 .color-swatch {{ text-align:center; }}
@@ -449,14 +558,19 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
          padding:8px 16px; background:#FAF5EF; border-radius:8px;
          border-left:3px solid #D4BFA4; }}
 .two-col {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }}
+.three-col {{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }}
+.base-colors-row {{ display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }}
+.base-color {{ text-align:center; }}
 .tag {{ display:inline-block; padding:2px 10px; border-radius:10px;
        font-size:11px; margin:2px; }}
 .tag-warm {{ background:#FFF3E0; color:#E65100; }}
 .tag-cool {{ background:#E3F2FD; color:#1565C0; }}
 .tag-high {{ background:#FFEBEE; color:#C62828; }}
 .tag-medium {{ background:#FFF8E1; color:#F57F17; }}
+.comparison-note {{ font-size:12px; color:#A08060; margin-top:8px; font-style:italic; }}
+.key-tips {{ background:#FAF5EF; border-radius:10px; padding:16px; margin:12px 0; border-left:3px solid #D4BFA4; }}
 .footer {{ text-align:center; padding:20px; color:#A09080; font-size:11px;
-           border-top:1px solid #EDE0D0; margin-top:20px; }}
+           border-top:1px solid #EDE0D0; margin-top:20px; background:#FFFDF8; border-radius:0 0 16px 16px; }}
 </style>
 </head>
 <body>
@@ -477,37 +591,66 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
                 <tr><td>季型</td><td>{season_key}</td></tr>
                 <tr><td>亚型</td><td>{season_data['subtype']}</td></tr>
                 <tr><td>底调</td><td>{season_data['undertone']}</td></tr>
-                <tr><td>明度</td><td>{season_data['value']}</td></tr>
                 <tr><td>彩度</td><td>{season_data['saturation']}</td></tr>
                 <tr><td>对比度</td><td>{season_data['contrast']}</td></tr>
             </table>
             <div class="keywords">
-                {"".join(f'<span class="keyword">{kw}</span>' for kw in season_data['keywords'])}
+                {keywords_html}
             </div>
-            <div class="desc">{season_data['desc']}</div>
+        </div>
+    </div>
+    
+    <div style="margin-top:20px">
+        <div class="section-title">本人基色 / Personal Base Colors</div>
+        <div class="base-colors-row">
+            {base_colors_html}
         </div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">推荐色 Recommended Colors</div>
+    <div class="section-title">最适合色对比 / Most Suitable Colors</div>
+    <div class="color-grid">{best_html}</div>
+    <div class="comparison-note">低饱和暖色调让肤色更均匀、自然、通透</div>
+</div>
+
+<div class="section">
+    <div class="section-title">中性色对比 / Neutral Colors</div>
+    <div class="color-grid">{neutral_html}</div>
+    <div class="comparison-note">暖调中性色建立整体和谐柔光感</div>
+</div>
+
+<div class="section">
+    <div class="section-title">推荐色 / Recommended Colors (15色)</div>
     <div class="color-grid">{recommended_html}</div>
 </div>
 
 <div class="two-col">
     <div class="section">
-        <div class="section-title">强调色 Accent Colors</div>
+        <div class="section-title">强调色 / Accent Colors</div>
         <div class="color-grid">{accents_html}</div>
     </div>
     <div class="section">
-        <div class="section-title">可用色 Usable Colors</div>
+        <div class="section-title">可用色 / Usable Colors</div>
         <div class="color-grid">{usable_html}</div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">⚠️ 避雷色 Colors to Avoid</div>
+    <div class="section-title">⚠️ 避雷色 / Colors to Avoid</div>
     <div class="color-grid">{avoid_html}</div>
+</div>
+
+<div class="section">
+    <div class="section-title">次适合 / Secondary Suitable</div>
+    <div class="color-grid">{secondary_html}</div>
+</div>
+
+<div class="section">
+    <div class="section-title">关键提示 / Key Tips</div>
+    <div class="key-tips">
+        {key_tips_html}
+    </div>
 </div>
 
 <div class="section">
@@ -530,9 +673,104 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 
 
 def generate_image_report(user_name, photo_base64, analysis):
-    """生成综合形象报告 HTML"""
+    """生成个人形象诊断总报告 HTML（严格参照参考图模板）"""
     season_data = COLOR_SEASONS[analysis["season"]]
+    season_key = analysis["season"]
     
+    # 色彩坐标
+    undertone_pos = 75 if '暖' in season_data['undertone'] else 25
+    value_pos = 35 if season_data['value'] in ['深','中深'] else 65
+    saturation_pos = 35 if season_data['saturation'] in ['柔和','低'] else 70
+    
+    # 风格关键词
+    style_kws = analysis.get("style_keywords", season_data['keywords'][:4])
+    keywords_html = "".join(f'<span class="kw-pill">{kw}</span>' for kw in style_kws[:4])
+    
+    # 推荐色（12色，两行）
+    colors_12 = season_data["recommended"][:12]
+    color_swatches = "".join(
+        f'<div class="color-dot" style="background:{hex}" title="{name}">'
+        f'<span class="color-label">{name}</span><span class="color-hex">{hex}</span></div>'
+        for name, hex in colors_12
+    )
+    
+    # 穿搭风格（6套LOOK）
+    outfit_styles = analysis.get("outfit_styles", [
+        ("通勤", "燕麦米V领针织 + 驼色阔腿裤", "简约干练舒适"),
+        ("休闲", "豆沙粉T恤 + 卡其A字半裙", "松弛自在"),
+        ("社交", "暮色玫瑰方领针织裙", "温柔精致"),
+        ("商务", "奶茶米西装 + 米白衬衫+直筒裤", "专业利落"),
+        ("周末", "茶绿宽松毛衣 + 米色直筒牛仔", "自然随性"),
+        ("度假", "陶土橘V领亚麻连衣裙", "轻盈度假风"),
+    ])
+    outfits_html = "".join(
+        f'<div class="outfit-card"><div class="outfit-scene">{scene}</div>'
+        f'<div class="outfit-photo"><span style="font-size:32px">👤</span></div>'
+        f'<div class="outfit-name">{outfit}</div>'
+        f'<div class="outfit-note">{note}</div></div>'
+        for scene, outfit, note in outfit_styles
+    )
+    
+    # 妆容指南
+    makeup = analysis.get("makeup", {
+        "brows": [("柔雾棕", "#6B4E34"), ("茶棕", "#8B6745")],
+        "eyeshadow": [("奶茶", "#D4B890"), ("驼色", "#B8926E"), ("暖棕", "#8B5A3C"), ("砖红", "#A05C42"), ("香槟", "#E6D0B0")],
+        "blush": [("蜜桃橘", "#E8A888"), ("豆沙粉", "#D09585")],
+        "lips": [("豆沙裸粉", "#C88F7C"), ("枫糖棕", "#A46C55"), ("番茄橘", "#C06848"), ("暖奶茶", "#B0876E")],
+        "philosophy": "自然柔和 · 低饱和 · 温暖感 · 提升亲和力"
+    })
+    
+    # 发型
+    hairstyles = analysis.get("hairstyles", [
+        ("锁骨发", "修饰脸型百搭"), ("中长层次", "自然垂坠"), ("C卷", "温柔气质"), ("温柔偏分", "优雅知性")
+    ])
+    hairstyles_html = "".join(
+        f'<div class="hair-card"><div class="hair-photo">💇</div>'
+        f'<div class="hair-name">{name}</div><div class="hair-desc">{desc}</div></div>'
+        for name, desc in hairstyles
+    )
+    
+    # 发色
+    hair_colors = analysis.get("hair_colors", season_data.get("hair", ["深茶棕", "暖金棕", "栗子色", "焦糖棕"])[:4])
+    hair_color_data = analysis.get("hair_color_hex", [
+        ("暖棕茶", "#5C3D28"), ("栗子棕", "#6B4423"), ("焦糖棕", "#7A5436"), ("奶茶棕", "#8B6745")
+    ])
+    hair_colors_html = "".join(
+        f'<div class="hair-color-card"><div class="hair-color-swatch" style="background:{hex}"></div>'
+        f'<div>{name}</div></div>'
+        for name, hex in hair_color_data
+    )
+    
+    # 饰品·眼镜·美瞳
+    accessories = analysis.get("accessories", {
+        "jewelry": ["小金饰耳环", "细链项链", "软皮手包"],
+        "glasses": [("圆框玳瑁", "复古知性"), ("方圆琥珀金", "精致高级")],
+        "contacts": [("暖棕", "#5C3D28"), ("蜂蜜棕", "#8B6745"), ("深琥珀", "#6B4E34")]
+    })
+    
+    # 关键推荐
+    key_recs = analysis.get("key_recommendations", [
+        ("🎨 色彩首选", "暖色调：奶茶米、驼色、茶绿、陶土橘"),
+        ("💍 金属首饰", f"选择{season_data.get('metal', '暖金')}系列"),
+        ("💇 发色推荐", f"{'、'.join(season_data['hair'][:2])}"),
+        ("💄 妆容风格", f"{season_data['makeup']}"),
+        ("👗 穿搭轮廓", "柔和剪裁 + 垂坠感 + 强调腰线"),
+        ("🧵 面料选择", f"{season_data['fabric']}"),
+    ])
+    key_recs_html = "".join(
+        f'<div class="rec-card"><div class="rec-icon">{icon}</div>'
+        f'<div class="rec-title">{title}</div><div class="rec-desc">{desc}</div></div>'
+        for icon, (title, desc) in enumerate(key_recs, 1)
+    )
+    
+    # 避雷清单
+    avoids = season_data.get("avoid", [("荧光粉", "#FF1493"), ("纯黑", "#000000"), ("正红", "#FF0000"), ("冰蓝", "#00BFFF"), ("冷白", "#FFFFFF")])[:5]
+    avoid_html = "".join(
+        f'<div class="avoid-card"><div class="avoid-swatch" style="background:{hex}"></div>'
+        f'<span class="avoid-x">✕</span><div>{name}</div></div>'
+        for name, hex in avoids
+    )
+
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -542,47 +780,92 @@ def generate_image_report(user_name, photo_base64, analysis):
 <style>
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-       background:#F5EDE4; color:#3D2B1F; max-width:860px; margin:0 auto;
+       background:#F5EDE4; color:#3D2B1F; max-width:900px; margin:0 auto;
        padding:20px; line-height:1.6; }}
-.header {{ text-align:center; padding:30px 20px 16px; }}
-.header h1 {{ font-size:26px; letter-spacing:3px; color:#6B4226; font-weight:300; }}
-.header h2 {{ font-size:13px; color:#A08060; font-weight:400; letter-spacing:2px; margin-top:4px; }}
-.section {{ background:#FFFDF8; border-radius:16px; padding:24px; margin:16px 0;
+.header {{ text-align:center; padding:30px 20px 20px; background:#FFFDF8; border-radius:16px 16px 0 0; }}
+.header h1 {{ font-size:30px; letter-spacing:5px; color:#6B4226; font-weight:300; }}
+.header h2 {{ font-size:16px; color:#A08060; letter-spacing:3px; margin-top:4px; }}
+.section {{ background:#FFFDF8; border-radius:16px; padding:24px; margin:0 0 16px 0;
            box-shadow:0 2px 12px rgba(107,66,38,0.06); }}
 .section-title {{ font-size:16px; color:#6B4226; font-weight:600; margin-bottom:16px;
                   padding-bottom:8px; border-bottom:1px solid #EDE0D0; }}
-.profile-header {{ display:flex; gap:20px; align-items:center; }}
-.photo-circle {{ width:120px; height:120px; border-radius:50%; overflow:hidden;
-                 background:#F0E6D6; border:3px solid #D4BFA4; flex-shrink:0; }}
-.photo-circle img {{ width:100%; height:100%; object-fit:cover; }}
+
+/* Profile header */
+.profile-header {{ display:flex; gap:24px; align-items:center; }}
+.profile-photo {{ width:200px; height:260px; border-radius:12px; overflow:hidden;
+                   background:#F0E6D6; border:2px solid #EDE0D0; flex-shrink:0;
+                   display:flex; align-items:center; justify-content:center; font-size:48px; }}
+.profile-photo img {{ width:100%; height:100%; object-fit:cover; }}
 .profile-info {{ flex:1; }}
-.season-tag {{ display:inline-block; background:#6B4226; color:#FFF;
-               padding:4px 16px; border-radius:20px; font-size:14px;
-               letter-spacing:2px; }}
-.slider-row {{ display:flex; align-items:center; gap:8px; margin:4px 0; }}
-.slider-label {{ font-size:12px; color:#8B7355; width:60px; }}
+.season-box {{ background:#EDE0D0; border-radius:10px; padding:12px 20px; display:inline-block; margin:8px 0; }}
+.season-box .cn {{ font-size:20px; color:#6B4226; font-weight:600; }}
+.season-box .en {{ font-size:12px; color:#A08060; }}
+.tagline {{ font-size:14px; color:#8B7355; font-style:italic; margin:8px 0; }}
+
+/* Sliders */
+.slider-row {{ display:flex; align-items:center; gap:8px; margin:6px 0; }}
+.slider-label {{ font-size:12px; color:#8B7355; width:50px; text-align:right; }}
 .slider-bar {{ flex:1; height:6px; background:#EDE0D0; border-radius:3px; position:relative; }}
-.slider-fill {{ height:100%; border-radius:3px; }}
-.slider-marker {{ position:absolute; top:-4px; width:14px; height:14px;
-                  background:#6B4226; border-radius:50%; border:2px solid #FFF; }}
-.color-row {{ display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }}
-.color-dot {{ width:40px; height:28px; border-radius:6px; border:1px solid rgba(0,0,0,0.08); }}
-.styled-tags {{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }}
-.styled-tag {{ background:#F5EDE4; padding:4px 14px; border-radius:16px;
-              font-size:12px; color:#8B7355; }}
-.tips-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }}
-.tip-card {{ background:#FAF5EF; border-radius:10px; padding:14px; border-left:3px solid #D4BFA4; }}
-.tip-card b {{ font-size:13px; color:#6B4226; }}
-.tip-card p {{ font-size:12px; color:#8B7355; margin-top:4px; }}
-.avoid-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }}
-.avoid-item {{ background:#FFF5F5; border-radius:10px; padding:12px; text-align:center;
-               border:1px solid #FFD5D5; }}
-.avoid-color {{ width:36px; height:24px; border-radius:6px; margin:0 auto 6px; position:relative; }}
-.avoid-color::after {{ content:"✕"; position:absolute; top:50%; left:50%;
-                       transform:translate(-50%,-50%); color:#C0392B;
-                       font-size:16px; font-weight:bold; }}
-.footer {{ text-align:center; padding:20px; color:#A09080; font-size:11px;
-           border-top:1px solid #EDE0D0; margin-top:20px; }}
+.slider-fill {{ height:100%; border-radius:3px; background:#C77D5C; }}
+.slider-end {{ font-size:10px; color:#A09080; }}
+
+/* Keywords */
+.kw-pills {{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }}
+.kw-pill {{ background:#EDE0D0; padding:4px 16px; border-radius:20px; font-size:12px; color:#8B7355; }}
+
+/* Colors */
+.color-grid {{ display:flex; flex-wrap:wrap; gap:10px; }}
+.color-dot {{ text-align:center; width:72px; }}
+.color-dot > div {{ width:56px; height:40px; border-radius:8px; margin:0 auto; border:1px solid rgba(0,0,0,0.06); }}
+.color-label {{ font-size:10px; color:#6B5B4B; display:block; margin-top:3px; }}
+.color-hex {{ font-size:8px; color:#A09080; font-family:monospace; }}
+
+/* Outfits */
+.outfits-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }}
+.outfit-card {{ background:#FAF5EF; border-radius:10px; padding:12px; text-align:center; }}
+.outfit-scene {{ font-size:10px; color:#A08060; margin-bottom:4px; }}
+.outfit-photo {{ height:120px; background:#F0E6D6; border-radius:8px; display:flex; align-items:center; justify-content:center; margin:6px 0; }}
+.outfit-name {{ font-size:11px; color:#6B4226; font-weight:500; margin:4px 0; }}
+.outfit-note {{ font-size:10px; color:#8B7355; }}
+.style-tip {{ font-size:13px; color:#8B7355; font-style:italic; margin:12px 0; text-align:center; }}
+
+/* Makeup */
+.makeup-section {{ margin:12px 0; }}
+.makeup-row {{ display:flex; gap:16px; flex-wrap:wrap; }}
+.makeup-item {{ flex:1; min-width:140px; }}
+.makeup-item h4 {{ font-size:13px; color:#6B4226; margin-bottom:6px; }}
+.makeup-colors {{ display:flex; gap:6px; flex-wrap:wrap; }}
+.makeup-swatch {{ width:40px; height:30px; border-radius:6px; border:1px solid rgba(0,0,0,0.08); display:flex; align-items:center; justify-content:center; font-size:8px; color:#FFF; text-shadow:0 0 2px rgba(0,0,0,0.5); }}
+.makeup-philosophy {{ font-size:13px; color:#8B7355; font-style:italic; text-align:center; margin:12px 0; }}
+
+/* Hair */
+.hair-grid {{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }}
+.hair-card {{ text-align:center; }}
+.hair-photo {{ height:80px; background:#F0E6D6; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:4px; }}
+.hair-name {{ font-size:11px; color:#6B4226; font-weight:500; }}
+.hair-desc {{ font-size:10px; color:#8B7355; }}
+.hair-colors-row {{ display:flex; gap:10px; }}
+.hair-color-card {{ text-align:center; }}
+.hair-color-swatch {{ width:48px; height:48px; border-radius:50%; border:2px solid #EDE0D0; margin:0 auto 4px; }}
+
+/* Accessories */
+.acc-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }}
+.acc-item h4 {{ font-size:13px; color:#6B4226; margin-bottom:8px; }}
+.acc-list {{ font-size:12px; color:#8B7355; line-height:1.8; }}
+
+/* Key recs */
+.recs-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }}
+.rec-card {{ background:#FAF5EF; border-radius:10px; padding:14px; text-align:center; border-left:3px solid #D4BFA4; }}
+.rec-icon {{ font-size:20px; margin-bottom:4px; }}
+.rec-title {{ font-size:12px; color:#6B4226; font-weight:500; }}
+.rec-desc {{ font-size:11px; color:#8B7355; margin-top:4px; }}
+
+/* Avoid */
+.avoid-grid {{ display:flex; gap:12px; flex-wrap:wrap; }}
+.avoid-card {{ text-align:center; position:relative; }}
+.avoid-swatch {{ width:56px; height:40px; border-radius:8px; margin:0 auto; }}
+.avoid-x {{ position:absolute; top:8px; left:50%; transform:translateX(-50%); font-size:18px; color:#C0392B; font-weight:bold; }}
+.footer {{ text-align:center; padding:20px; color:#A09080; font-size:11px; background:#FFFDF8; border-radius:0 0 16px 16px; }}
 </style>
 </head>
 <body>
@@ -593,79 +876,81 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 
 <div class="section">
     <div class="profile-header">
-        <div class="photo-circle">
-            <img src="data:image/jpeg;base64,{photo_base64}" alt="profile" onerror="this.style.display='none'">
+        <div class="profile-photo">
+            <img src="data:image/jpeg;base64,{photo_base64}" alt="profile" onerror="this.style.display='none';this.parentElement.innerHTML='👤'">
         </div>
         <div class="profile-info">
-            <div class="season-tag">{analysis['season']}</div>
-            <p style="font-size:15px;color:#6B4226;margin:8px 0">{season_data['subtype']}</p>
-            <p style="font-size:13px;color:#8B7355;font-style:italic">{season_data['desc']}</p>
+            <div class="season-box"><span class="cn">{season_key}</span> <span class="en">{season_data['subtype']}</span></div>
+            <div class="tagline">「柔和轮廓,精致成熟,轻松的高级感。」</div>
+            <div style="margin-top:12px">
+                <div class="slider-row"><span class="slider-label">底调</span><span class="slider-end">冷</span><div class="slider-bar"><div class="slider-fill" style="width:{undertone_pos}%"></div></div><span class="slider-end">暖</span></div>
+                <div class="slider-row"><span class="slider-label">明度</span><span class="slider-end">深</span><div class="slider-bar"><div class="slider-fill" style="width:{value_pos}%"></div></div><span class="slider-end">浅</span></div>
+                <div class="slider-row"><span class="slider-label">彩度</span><span class="slider-end">低</span><div class="slider-bar"><div class="slider-fill" style="width:{saturation_pos}%"></div></div><span class="slider-end">高</span></div>
+            </div>
+            <div class="kw-pills">{keywords_html}</div>
         </div>
+    </div>
+    
+    <div style="margin-top:16px">
+        <div class="section-title">推荐色</div>
+        <div class="color-grid">{color_swatches}</div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">色彩坐标</div>
-    <div class="slider-row">
-        <span class="slider-label">底调</span>
-        <span style="font-size:11px;color:#A09080">冷</span>
-        <div class="slider-bar">
-            <div class="slider-fill" style="width:{'75%' if '暖' in season_data['undertone'] else '25%'};background:{'#E8A050' if '暖' in season_data['undertone'] else '#6495ED'}"></div>
-        </div>
-        <span style="font-size:11px;color:#A09080">暖</span>
-    </div>
-    <div class="slider-row">
-        <span class="slider-label">明度</span>
-        <span style="font-size:11px;color:#A09080">深</span>
-        <div class="slider-bar">
-            <div class="slider-fill" style="width:{'30%' if season_data['value'] in ['深','中深'] else '65%'};background:#A08060"></div>
-        </div>
-        <span style="font-size:11px;color:#A09080">浅</span>
-    </div>
-    <div class="slider-row">
-        <span class="slider-label">彩度</span>
-        <span style="font-size:11px;color:#A09080">低</span>
-        <div class="slider-bar">
-            <div class="slider-fill" style="width:{'40%' if season_data['saturation'] in ['柔和','低'] else '70%'};background:#D4A495"></div>
-        </div>
-        <span style="font-size:11px;color:#A09080">高</span>
+    <div class="section-title">穿搭风格</div>
+    <div class="outfits-grid">{outfits_html}</div>
+    <div class="style-tip">「定义腰线 · 柔和结构 · 垂坠感 · 高腰 · 直筒或阔腿 · A字半裙」</div>
+</div>
+
+<div class="section">
+    <div class="section-title">妆容指南</div>
+    <div class="makeup-philosophy">「{makeup.get('philosophy', '自然柔和 · 低饱和 · 温暖感 · 提升亲和力')}」</div>
+    <div class="makeup-row">
+        <div class="makeup-item"><h4>眉型</h4><div class="makeup-colors">
+            {"".join(f'<div class="makeup-swatch" style="background:{hex}">{name[:2]}</div>' for name, hex in makeup.get('brows', [])[:2])}
+        </div></div>
+        <div class="makeup-item"><h4>眼影</h4><div class="makeup-colors">
+            {"".join(f'<div class="makeup-swatch" style="background:{hex}">{name[:2]}</div>' for name, hex in makeup.get('eyeshadow', [])[:5])}
+        </div></div>
+        <div class="makeup-item"><h4>腮红</h4><div class="makeup-colors">
+            {"".join(f'<div class="makeup-swatch" style="background:{hex}">{name[:2]}</div>' for name, hex in makeup.get('blush', [])[:2])}
+        </div></div>
+        <div class="makeup-item"><h4>唇色</h4><div class="makeup-colors">
+            {"".join(f'<div class="makeup-swatch" style="background:{hex}">{name[:2]}</div>' for name, hex in makeup.get('lips', [])[:4])}
+        </div></div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">风格关键词</div>
-    <div class="styled-tags">
-        {"".join(f'<span class="styled-tag">{kw}</span>' for kw in season_data['keywords'])}
+    <div class="section-title">发型 · 发色</div>
+    <div style="margin-bottom:12px"><b style="font-size:13px;color:#6B4226">推荐发型</b>
+        <div class="hair-grid">{hairstyles_html}</div>
+    </div>
+    <div><b style="font-size:13px;color:#6B4226">推荐发色</b>
+        <div class="hair-colors-row">{hair_colors_html}</div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">推荐色板</div>
-    <div class="color-row">
-        {"".join(f'<div class="color-dot" style="background:{hex}" title="{name}"></div>' for name, hex in season_data['recommended'][:12])}
+    <div class="section-title">饰品 · 眼镜 · 美瞳</div>
+    <div class="acc-grid">
+        <div class="acc-item"><h4>💍 首饰</h4><div class="acc-list">{"<br>".join(accessories.get('jewelry', []))}</div></div>
+        <div class="acc-item"><h4>👓 眼镜</h4><div class="acc-list">{"<br>".join(f"{n} ({d})" for n, d in accessories.get('glasses', []))}</div></div>
+        <div class="acc-item"><h4>👁 美瞳</h4><div class="acc-list">{"<br>".join(f'{n} <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:{h};vertical-align:middle"></span>' for n, h in accessories.get('contacts', []))}</div></div>
     </div>
 </div>
 
 <div class="section">
     <div class="section-title">关键推荐</div>
-    <div class="tips-grid">
-        <div class="tip-card"><b>🎨 色彩首选</b><p>暖色调：奶茶米、驼色、茶绿、陶土橘</p></div>
-        <div class="tip-card"><b>💍 金属首饰</b><p>选择{season_data['metal']}系列，避开冷银</p></div>
-        <div class="tip-card"><b>💇 发色推荐</b><p>{", ".join(season_data['hair'][:2])}</p></div>
-        <div class="tip-card"><b>💄 妆容风格</b><p>{season_data['makeup']}</p></div>
-        <div class="tip-card"><b>👗 穿搭轮廓</b><p>柔和剪裁 + 垂坠感 + 强调腰线</p></div>
-        <div class="tip-card"><b>🧵 面料选择</b><p>{season_data['fabric']}</p></div>
+    <div class="recs-grid">
+        {"".join(f'<div class="rec-card"><div class="rec-icon">{icon}</div><div class="rec-title">{title}</div><div class="rec-desc">{desc}</div></div>' for icon, (title, desc) in enumerate(key_recs, 1))}
     </div>
 </div>
 
 <div class="section">
     <div class="section-title">⚠️ 避雷清单</div>
-    <div class="avoid-grid">
-        {"".join(f'''<div class="avoid-item">
-            <div class="avoid-color" style="background:{hex}"></div>
-            <span style="font-size:11px;color:#8B7355">{name}</span>
-        </div>''' for name, hex in season_data.get('avoid', [])[:6])}
-    </div>
+    <div class="avoid-grid">{avoid_html}</div>
 </div>
 
 <div class="footer">
@@ -677,134 +962,306 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
     return html
 
 
+
+
 def generate_facial_report(user_name, photo_base64, analysis):
-    """生成五官美学升级报告 HTML"""
+    """生成五官美学升级报告 HTML（严格参照参考图模板）"""
     facial = analysis.get("facial", {})
     
-    observations = facial.get("observations", {})
-    suggestions = facial.get("suggestions", {})
-    priorities = facial.get("priorities", {})
+    # 原始观察
+    observations = facial.get("observations", {
+        "眉毛": "眉型偏淡/散，眉尾不够清晰",
+        "眼部": "上睑脂肪略厚，眼神略显疲惫", 
+        "鼻部": "鼻梁偏低，鼻头略圆润",
+        "面部轮廓": "下颌线不够清晰，面颊略圆润",
+        "唇部": "唇形不够清晰，唇色偏淡",
+        "皮肤": "肤色不均，毛孔略明显"
+    })
     
-    obs_items = ""
-    for feature, obs_list in observations.items():
-        for obs in obs_list:
-            obs_items += f'<li style="font-size:13px;color:#8B7355;margin:4px 0;padding-left:16px;position:relative"><span style="position:absolute;left:0;color:#C0392B">•</span>{obs}</li>'
+    # 优势
+    advantages = facial.get("advantages", [
+        "三庭五眼比例基本正常", "五官基础良好", "唇形自然", "辨识度高"
+    ])
     
-    sug_items = ""
-    for feature, sug_list in suggestions.items():
-        for sug in sug_list:
-            sug_items += f'<li style="font-size:13px;color:#8B7355;margin:4px 0;padding-left:16px;position:relative"><span style="position:absolute;left:0;color:#27AE60">✓</span>{sug}</li>'
+    # 优化机会
+    opps = facial.get("opportunities", [
+        "提升眼部神采", "增强鼻部立体感", "唇部精致化", "皮肤质感提升"
+    ])
     
-    priority_high = priorities.get("priority", [])
-    priority_try = priorities.get("can_try", [])
-    priority_eval = priorities.get("can_evaluate", [])
-    priority_caution = priorities.get("high_caution", [])
+    # 6个标注点
+    annotations = facial.get("annotations", [
+        ("01", "眉毛", "眉型优化", "修剪整齐，眉峰眉尾更清晰"),
+        ("02", "眼部", "眼神提升", "改善上睑状态，眼睛更有神"),
+        ("03", "鼻部", "鼻部立体", "鼻梁微挺，鼻头精致"),
+        ("04", "轮廓", "轮廓收紧", "下颌线更清晰，面部更紧致"),
+        ("05", "唇部", "口周优化", "唇形更精致，口周干净"),
+        ("06", "皮肤", "肤质提升", "肤色均匀，自然透亮")
+    ])
     
+    # 核心变化点
+    upgrades = facial.get("upgrades", [
+        "眼睛更有神", "鼻子更立体", "轮廓更清晰",
+        "口周更精致", "皮肤更干净", "整体更上镜"
+    ])
+    
+    # 建议动作
+    actions = facial.get("actions", [
+        ("01 眉型优化", "修眉+眉型设计", "提升眉部精神度"),
+        ("02 眼部提升", "改善眼周状态", "上睑脂肪处理/消水肿", "眼神更有神"),
+        ("03 鼻部微调", "鼻梁/鼻头微调", "更立体协调"),
+        ("04 轮廓收紧", "下颌线清晰化", "更立体"),
+        ("05 唇部优化", "唇形精致化", "干净自然"),
+        ("06 皮肤管理", "光电嫩肤/护肤", "均匀透亮")
+    ])
+    
+    # 优先级矩阵
+    priorities = facial.get("priorities", {
+        "priority": ["眉毛修型", "皮肤管理", "眼神提升"],
+        "can_try": ["自然眉妆", "基础轻医美", "唇部精致"],
+        "can_evaluate": ["鼻部微调", "轮廓线"],
+        "caution": ["骨骼项目", "明显侵入性医美"]
+    })
+    
+    # 五官比例策略
+    proportion_strategies = facial.get("proportion_strategies", [
+        "三庭比例协调，优化中庭结构",
+        "眉眼鼻三角关系优化",
+        "中面部立体感增强",
+        "下颌线清晰化",
+        "正脸侧脸轮廓统一"
+    ])
+    
+    # 推荐表情
+    expressions = facial.get("expressions", [
+        ("LOOK 01", "日常通勤", "自然自信"),
+        ("LOOK 02", "周末出街", "松弛有度"),
+        ("LOOK 03", "约会拍照", "精致高级")
+    ])
+    
+    # 细节说明
+    details = facial.get("details", [
+        "眉型更清晰有精神",
+        "眼神明亮有活力",
+        "鼻子协调立体",
+        "下颌线清晰",
+        "唇口干净自然",
+        "肤色均匀透亮"
+    ])
+    
+    summary = facial.get("summary", 
+        f"在保留{user_name}个人特色的基础上，通过五官比例优化和轮廓精修，"
+        "呈现更立体、精致、自然的升级版本，整体更有气质和高级感。"
+    )
+    
+    ann_html = "".join(
+        f'<div class="ann-item"><span class="ann-num">{num}</span>'
+        f'<span class="ann-label">{label}</span>'
+        f'<span class="ann-desc">{desc}</span></div>'
+        for num, label, _, desc in annotations
+    )
+    
+    obs_html = ""
+    if isinstance(observations, dict):
+        obs_html = "".join(f'<li style="font-size:12px;color:#8B7355;margin:3px 0;padding-left:14px;position:relative">'
+                          f'<span style="position:absolute;left:0;color:#C0392B">•</span>{obs}</li>'
+                          for obs in observations.values())
+    else:
+        obs_html = ""
+    
+    upgrades_html = "".join(
+        f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
+        f'<span style="position:absolute;left:0;color:#27AE60;font-weight:bold">✓</span>{up}</li>'
+        for up in upgrades
+    )
+    
+    actions_html = "".join(
+        f'<div class="action-item"><span class="action-num">{num}</span>'
+        f'<div><b style="font-size:12px;color:#1B3A5C">{name}</b><br>'
+        f'<span style="font-size:11px;color:#666">{method}</span></div></div>'
+        for num, name, method, _ in actions
+    )
+    
+    # 优先级
+    prio_html = ""
+    for level, (label, items, color) in [
+        ("priority", "优先改善", priorities.get("priority", []), "#E74C3C"),
+        ("try", "可尝试", priorities.get("can_try", []), "#F39C12"),
+        ("evaluate", "可评估", priorities.get("can_evaluate", []), "#F1C40F"),
+        ("caution", "需谨慎", priorities.get("caution", []), "#95A5A6"),
+    ]:
+        if items:
+            prio_html += f'<div class="prio-col" style="border-top:3px solid {color}"><b style="font-size:11px;color:{color}">{label}</b>'
+            for item in items:
+                prio_html += f'<div style="font-size:11px;color:#555;margin:4px 0">{item}</div>'
+            prio_html += '</div>'
+    
+    expr_html = "".join(
+        f'<div class="expr-card"><div class="expr-photo">👤</div>'
+        f'<div class="expr-id">{eid}</div><div class="expr-name">{name}</div>'
+        f'<div class="expr-desc">{desc}</div></div>'
+        for eid, name, desc in expressions
+    )
+    
+    detail_html = "".join(f'<span class="detail-item">{d}</span>' for d in details)
+
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI五官美学升级报告 - {user_name}</title>
+<title>AI 五官美学升级报告 - {user_name}</title>
 <style>
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-       background:#F5F5F5; color:#2C3E50; max-width:860px; margin:0 auto;
+       background:#F8F9FA; color:#2C3E50; max-width:900px; margin:0 auto;
        padding:20px; line-height:1.6; }}
-.header {{ text-align:center; padding:30px 20px 16px; background:#FFF;
-           border-radius:16px; margin-bottom:16px; }}
-.header h1 {{ font-size:26px; color:#1B3A5C; font-weight:600; letter-spacing:2px; }}
-.header .sub {{ font-size:13px; color:#7F8C8D; margin-top:4px; }}
-.section {{ background:#FFF; border-radius:16px; padding:24px; margin:16px 0;
+.header {{ background:#FFF; border-radius:16px 16px 0 0; padding:24px; display:flex; justify-content:space-between; align-items:center; }}
+.header-left h1 {{ font-size:26px; color:#1B3A5C; font-weight:600; }}
+.header-left .sub {{ font-size:12px; color:#7F8C8D; }}
+.header-left .tagline {{ font-size:10px; color:#95A5A6; letter-spacing:2px; }}
+.header-right {{ text-align:right; }}
+.header-right .tag {{ font-size:10px; color:#95A5A6; letter-spacing:1px; }}
+.header-right .tag2 {{ font-size:10px; color:#3498DB; font-weight:500; }}
+.section {{ background:#FFF; border-radius:16px; padding:24px; margin:0 0 16px 0;
            box-shadow:0 2px 12px rgba(0,0,0,0.04); }}
-.section-title {{ font-size:16px; color:#1B3A5C; font-weight:600; margin-bottom:16px;
-                  padding-bottom:8px; border-bottom:2px solid #EBF0F4; }}
-.before-after {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
-.photo-box {{ border-radius:12px; overflow:hidden; background:#F0F0F0;
-              aspect-ratio:3/4; display:flex; align-items:center; justify-content:center;
-              border:2px solid #E0E0E0; position:relative; }}
-.photo-box img {{ width:100%; height:100%; object-fit:cover; }}
-.photo-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px;
-                border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
-.label-before {{ background:#2E7D32; }}
-.label-after {{ background:#1565C0; }}
-.feature-list {{ list-style:none; padding:0; }}
-.feature-list li {{ font-size:13px; color:#5D6D7E; margin:6px 0; padding:8px 12px;
-                   background:#F8F9FA; border-radius:8px; border-left:3px solid #D5D8DC; }}
-.priority-bar {{ display:flex; gap:12px; flex-wrap:wrap; }}
-.priority-card {{ flex:1; min-width:180px; background:#F8F9FA; border-radius:12px;
-                  padding:16px; border:1px solid #E8ECF0; }}
-.priority-card h4 {{ font-size:14px; margin-bottom:8px; }}
-.priority-card p {{ font-size:12px; color:#5D6D7E; }}
-.p-high {{ border-left:3px solid #27AE60; }}
-.p-high h4 {{ color:#27AE60; }}
-.p-try {{ border-left:3px solid #3498DB; }}
-.p-try h4 {{ color:#3498DB; }}
-.p-eval {{ border-left:3px solid #F39C12; }}
-.p-eval h4 {{ color:#F39C12; }}
-.p-caution {{ border-left:3px solid #E74C3C; }}
-.p-caution h4 {{ color:#E74C3C; }}
-.disclaimer {{ font-size:11px; color:#95A5A6; text-align:center; padding:16px;
-               border-top:1px solid #E8ECF0; margin-top:16px; }}
+
+/* Before/After comparison */
+.ba-section {{ display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:start; }}
+.ba-photo {{ border-radius:12px; overflow:hidden; background:#F0F0F0; aspect-ratio:3/4;
+              display:flex; align-items:center; justify-content:center; position:relative;
+              border:2px solid #E0E0E0; }}
+.ba-photo img {{ width:100%; height:100%; object-fit:cover; }}
+.ba-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px; border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
+.ba-label.before {{ background:#7F8C8D; }}
+.ba-label.after {{ background:#27AE60; }}
+.ba-arrow {{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 8px; }}
+.ba-arrow .arrow {{ font-size:32px; color:#3498DB; }}
+.ba-arrow .text {{ font-size:10px; color:#95A5A6; letter-spacing:1px; }}
+
+/* Annotations */
+.ann-list {{ margin-top:12px; }}
+.ann-item {{ display:flex; align-items:center; gap:8px; margin:6px 0; }}
+.ann-num {{ width:24px; height:24px; border-radius:50%; background:#1B3A5C; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; }}
+.ann-label {{ font-size:12px; color:#1B3A5C; font-weight:500; min-width:60px; }}
+.ann-desc {{ font-size:11px; color:#666; }}
+
+/* Side panels */
+.side-panels {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
+.side-panel {{ background:#F8F9FA; border-radius:10px; padding:16px; }}
+.side-panel h3 {{ font-size:14px; color:#1B3A5C; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid #EBF0F4; }}
+
+/* Upgrades */
+.upgrade-list {{ list-style:none; padding:0; }}
+
+/* Actions */
+.action-item {{ display:flex; gap:8px; margin:6px 0; }}
+.action-num {{ width:24px; height:24px; border-radius:50%; background:#27AE60; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; }}
+
+/* Priority matrix */
+.prio-matrix {{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:12px 0; }}
+.prio-col {{ background:#F8F9FA; border-radius:10px; padding:12px; }}
+
+/* Proportions */
+.prop-section {{ margin:12px 0; }}
+.prop-section h4 {{ font-size:13px; color:#1B3A5C; margin-bottom:8px; }}
+
+/* Expressions */
+.expr-row {{ display:flex; gap:12px; margin:12px 0; }}
+.expr-card {{ flex:1; text-align:center; background:#F8F9FA; border-radius:10px; padding:12px; }}
+.expr-photo {{ height:80px; background:#E0E0E0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:6px; }}
+.expr-id {{ font-size:10px; color:#95A5A6; }}
+.expr-name {{ font-size:12px; color:#1B3A5C; font-weight:500; }}
+.expr-desc {{ font-size:10px; color:#666; }}
+
+/* Details */
+.detail-row {{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }}
+.detail-item {{ background:#EBF0F4; padding:4px 12px; border-radius:16px; font-size:11px; color:#1B3A5C; }}
+
+.summary-box {{ background:#F8F9FA; border-radius:10px; padding:16px; margin:12px 0; border-left:3px solid #27AE60; }}
+.summary-box p {{ font-size:13px; color:#555; }}
+.safety {{ font-size:10px; color:#95A5A6; margin-top:12px; padding-top:8px; border-top:1px solid #E0E0E0; }}
+.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px; background:#FFF; border-radius:0 0 16px 16px; }}
 </style>
 </head>
 <body>
 <div class="header">
-    <h1>AI 五官美学升级报告</h1>
-    <div class="sub">Before & After Facial Aesthetic Upgrade Report</div>
+    <div class="header-left">
+        <h1>AI 五官美学升级报告</h1>
+        <div class="sub">Before & After Facial Aesthetic Upgrade Report</div>
+        <div class="tagline">FACIAL RESET • NATURAL ENHANCEMENT</div>
+    </div>
+    <div class="header-right">
+        <div class="tag">AESTHETIC PROPOSAL</div>
+        <div class="tag2">PERSONAL FACE UPGRADE</div>
+    </div>
 </div>
 
 <div class="section">
-    <div class="before-after">
-        <div class="photo-box">
-            <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none'">
-            <div class="photo-label label-before">Before</div>
+    <div class="ba-section">
+        <div>
+            <div class="ba-photo">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='👤'">
+                <div class="ba-label before">BEFORE 原始状态</div>
+            </div>
+            <div style="margin-top:12px">
+                <div style="font-size:13px;color:#1B3A5C;font-weight:600;margin-bottom:8px">原始五官观察</div>
+                <ul style="list-style:none;padding:0">{obs_html}</ul>
+                <div style="font-size:13px;color:#1B3A5C;font-weight:600;margin:12px 0 8px">优势</div>
+                {"".join(f'<div style="font-size:12px;color:#555;margin:3px 0;padding-left:16px;position:relative"><span style="position:absolute;left:0;color:#27AE60">✓</span>{a}</div>' for a in advantages)}
+            </div>
         </div>
-        <div class="photo-box">
-            <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none'">
-            <div class="photo-label label-after">After（模拟）</div>
+        <div class="ba-arrow"><div class="arrow">▶▶▶</div><div class="text">FACIAL RESET</div></div>
+        <div>
+            <div class="ba-photo">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='✨'">
+                <div class="ba-label after">AFTER 升级模拟后</div>
+            </div>
+            <div class="ann-list">{ann_html}</div>
         </div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">原始五官观察</div>
-    <ul class="feature-list">{obs_items}</ul>
-</div>
-
-<div class="section">
-    <div class="section-title">主要优化机会</div>
-    <ul class="feature-list">{sug_items}</ul>
-</div>
-
-<div class="section">
-    <div class="section-title">优先级矩阵</div>
-    <div class="priority-bar">
-        <div class="priority-card p-high">
-            <h4>✓ 优先改善</h4>
-            <p>{", ".join(priority_high) if priority_high else "眼部、皮肤管理、轮廓线"}</p>
+    <div class="side-panels">
+        <div class="side-panel">
+            <h3>核心变化点</h3>
+            <ul class="upgrade-list">{upgrades_html}</ul>
+            <div style="margin-top:12px;font-size:13px;color:#1B3A5C;font-weight:600">主要优化机会</div>
+            {"".join(f'<div style="font-size:12px;color:#555;margin:3px 0;padding-left:16px;position:relative"><span style="position:absolute;left:0;color:#3498DB">●</span>{o}</div>' for o in opps)}
         </div>
-        <div class="priority-card p-try">
-            <h4>🧪 可尝试</h4>
-            <p>{", ".join(priority_try) if priority_try else "鼻部修饰、唇部优化、眉毛优化"}</p>
-        </div>
-        <div class="priority-card p-eval">
-            <h4>🔍 需评估</h4>
-            <p>{", ".join(priority_eval) if priority_eval else "口周改善、肤色均匀"}</p>
-        </div>
-        <div class="priority-card p-caution">
-            <h4>⚠️ 高谨慎</h4>
-            <p>{", ".join(priority_caution) if priority_caution else "骨相类项目、明显侵入性手术"}</p>
+        <div class="side-panel">
+            <h3>建议动作与具体方式</h3>
+            {actions_html}
         </div>
     </div>
 </div>
 
-<div class="disclaimer">
-    <p>本报告为美学评估与视觉方案，不替代医学诊断。</p>
-    <p>涉及半永久、注射、整形等项目，请前往正规机构进行专业面诊。</p>
+<div class="section">
+    <div class="section-title" style="font-size:14px">优先级矩阵</div>
+    <div class="prio-matrix">{prio_html}</div>
 </div>
 
-<div class="disclaimer">
+<div class="section">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+            <h4 style="font-size:13px;color:#1B3A5C;margin-bottom:8px">五官比例策略</h4>
+            {"".join(f'<div style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative"><span style="position:absolute;left:0;color:#3498DB;font-weight:bold">{i+1}.</span>{s}</div>' for i, s in enumerate(proportion_strategies))}
+        </div>
+        <div>
+            <h4 style="font-size:13px;color:#1B3A5C;margin-bottom:8px">推荐表情</h4>
+            <div class="expr-row">{expr_html}</div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title" style="font-size:14px">细节说明</div>
+    <div class="detail-row">{detail_html}</div>
+    <div class="summary-box"><p>{summary}</p></div>
+    <div class="safety">⚠️ 本报告为美学方向评估与视觉提案，不替代医疗诊断。涉及纹绣、轻医美、注射、整形等操作请务必咨询正规机构。</div>
+</div>
+
+<div class="footer">
     <p>文府 AI 形象诊断系统 · {datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}</p>
 </div>
 </body>
@@ -812,427 +1269,108 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
     return html
 
 
-# ==================== 主流程 ====================
-def run_diagnosis(user_name="用户", photo_path=None, mode="full",
-                  undertone=None, value=None, saturation=None, contrast=None,
-                  gender="female", face_shape=None):
-    """
-    运行形象诊断
-    
-    Args:
-        user_name: 用户名称
-        photo_path: 照片路径（可选）
-        mode: "color" / "facial" / "full"
-        undertone/value/saturation/contrast: 手动指定参数（可选）
-    """
-    photo_base64 = ""
-    if photo_path and os.path.exists(photo_path):
-        try:
-            with open(photo_path, "rb") as f:
-                photo_base64 = base64.b64encode(f.read()).decode()
-        except Exception as e:
-            print(f"[WARN] 照片读取失败: {e}")
-    
-    results = {}
-    output_files = []
-    
-    # 自动判定季型（如果提供了参数）
-    if undertone and value and saturation and contrast:
-        season = determine_season(undertone, value, saturation, contrast)
-    else:
-        season = "秋柔"  # 默认值，实际应用中由AI分析
-    
-    analysis = {
-        "season": season,
-        "user_name": user_name,
-        "timestamp": datetime.datetime.now().isoformat(),
-        "gender": gender,
-        "face_shape": face_shape or "oval",
-        "facial": {
-            "observations": {
-                "眉毛": FACIAL_ANALYSIS_TEMPLATES["眉毛"]["observations"][:2],
-                "眼部": FACIAL_ANALYSIS_TEMPLATES["眼部"]["observations"][:2],
-                "鼻部": FACIAL_ANALYSIS_TEMPLATES["鼻部"]["observations"][:2],
-                "面部轮廓": FACIAL_ANALYSIS_TEMPLATES["面部轮廓"]["observations"][:2],
-                "唇部": FACIAL_ANALYSIS_TEMPLATES["唇部"]["observations"][:2],
-                "皮肤": FACIAL_ANALYSIS_TEMPLATES["皮肤"]["observations"][:2],
-            },
-            "suggestions": {
-                "眉毛": FACIAL_ANALYSIS_TEMPLATES["眉毛"]["suggestions"][:2],
-                "眼部": FACIAL_ANALYSIS_TEMPLATES["眼部"]["suggestions"][:2],
-                "鼻部": FACIAL_ANALYSIS_TEMPLATES["鼻部"]["suggestions"][:2],
-                "面部轮廓": FACIAL_ANALYSIS_TEMPLATES["面部轮廓"]["suggestions"][:2],
-                "唇部": FACIAL_ANALYSIS_TEMPLATES["唇部"]["suggestions"][:2],
-                "皮肤": FACIAL_ANALYSIS_TEMPLATES["皮肤"]["suggestions"][:2],
-            },
-            "priorities": {
-                "priority": ["眼部", "皮肤管理", "轮廓线"],
-                "can_try": ["鼻部修饰", "唇部优化", "眉毛优化"],
-                "can_evaluate": ["口周改善", "肤色均匀"],
-                "high_caution": ["骨相类项目", "明显侵入性手术"],
-            }
-        }
-    }
-    
-    # 生成报告
-    if mode in ["color", "full"]:
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        
-        # 色彩诊断卡
-        color_html = generate_color_report(user_name, photo_base64, analysis)
-        color_path = OUTPUT_DIR / f"color_card_{user_name}_{ts}.html"
-        with open(color_path, "w", encoding="utf-8") as f:
-            f.write(color_html)
-        output_files.append(str(color_path))
-        results["color_card"] = str(color_path)
-        
-        # 综合形象报告
-        image_html = generate_image_report(user_name, photo_base64, analysis)
-        image_path = OUTPUT_DIR / f"image_report_{user_name}_{ts}.html"
-        with open(image_path, "w", encoding="utf-8") as f:
-            f.write(image_html)
-        output_files.append(str(image_path))
-        results["image_report"] = str(image_path)
-    
-    if mode in ["facial", "full"]:
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        facial_html = generate_facial_report(user_name, photo_base64, analysis)
-        facial_path = OUTPUT_DIR / f"facial_report_{user_name}_{ts}.html"
-        with open(facial_path, "w", encoding="utf-8") as f:
-            f.write(facial_html)
-        output_files.append(str(facial_path))
-        results["facial_report"] = str(facial_path)
-    
-    if mode in ["style", "full"]:
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        style_html = generate_style_report(user_name, photo_base64, analysis)
-        style_path = OUTPUT_DIR / f"style_report_{user_name}_{ts}.html"
-        with open(style_path, "w", encoding="utf-8") as f:
-            f.write(style_html)
-        output_files.append(str(style_path))
-        results["style_report"] = str(style_path)
-    
-    if mode in ["hairstyle", "full"]:
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        hair_html = generate_hairstyle_report(user_name, photo_base64, analysis, gender)
-        hair_path = OUTPUT_DIR / f"hairstyle_report_{user_name}_{ts}.html"
-        with open(hair_path, "w", encoding="utf-8") as f:
-            f.write(hair_html)
-        output_files.append(str(hair_path))
-        results["hairstyle_report"] = str(hair_path)
-    
-    # 保存分析数据
-    data_path = OUTPUT_DIR / f"analysis_data_{user_name}_{ts}.json"
-    with open(data_path, "w", encoding="utf-8") as f:
-        json.dump(analysis, f, ensure_ascii=False, indent=2)
-    output_files.append(str(data_path))
-    results["data"] = str(data_path)
-    
-    return results
-
-
-def list_seasons():
-    """列出所有12季型"""
-    print("\n=== 四季色彩 12 季型 ===")
-    for key, data in COLOR_SEASONS.items():
-        print(f"  {key:4s} | {data['subtype']:16s} | {data['undertone']}调 {data['value']}明 {data['saturation']}彩 {data['contrast']}对比 | {data['keywords']}")
-    print()
-
-
-# ==================== 发型美学数据 ====================
-HAIRSTYLE_DATA = {
-    "female": {
-        "oval": {
-            "face_name": "鹅蛋脸",
-            "face_desc": "最标准脸型，比例匀称，适配度极高",
-            "features": ["额头与颧骨宽度相近", "下巴圆润微尖", "脸长约为脸宽的1.5倍"],
-            "best_length": "中长（锁骨至胸部）",
-            "recommended": [
-                ("慵懒波浪卷", "温柔浪漫，修饰脸型", "适合约会/日常"),
-                ("锁骨发+空气刘海", "轻盈减龄，修饰额头", "适合通勤/校园"),
-                ("侧分大波浪", "优雅知性，增加气场", "适合商务/晚宴"),
-                ("微卷LOB头", "利落有型，修饰颧骨", "适合日常/约会"),
-            ],
-            "avoid": [
-                ("厚重齐刘海", "压住五官显沉闷"),
-                ("超短发贴头皮", "失去脸型优势显普通"),
-                ("过度离子烫直发", "呆板缺乏灵动"),
-            ],
-            "styling": "吹风机+大卷棒打造自然弧度，发尾外翻增加灵动",
-            "maintenance": "6-8周修剪一次发尾",
-            "colors": ["自然黑", "深棕茶色", "蜂蜜茶色", "亚麻棕", "冷棕灰"],
-        },
-        "round": {
-            "face_name": "圆脸",
-            "face_desc": "可爱减龄，需要拉长脸型增加立体感",
-            "features": ["脸宽脸长接近", "下巴圆润", "颧骨较宽"],
-            "best_length": "中长发（超过下巴）",
-            "recommended": [
-                ("侧分长刘海+微卷", "拉长脸型，修饰颧骨", "适合日常/约会"),
-                ("高层次锁骨发", "增加纵向线条", "适合通勤/休闲"),
-                ("S型侧分长卷发", "优雅拉长比例", "适合职场/正式"),
-                ("偏分LOB+碎发", "修饰脸颊，增加层次", "适合日常"),
-            ],
-            "avoid": [
-                ("齐刘海波波头", "更显脸圆"),
-                ("中分直贴发", "暴露脸型宽度"),
-                ("丸子头全露脸", "无修饰显圆润"),
-            ],
-            "styling": "侧分增加不对称感，头顶吹蓬松增加高度",
-            "maintenance": "4-6周修剪层次",
-            "colors": ["深棕", "冷茶色", "栗棕色", "黑茶色"],
-        },
-        "square": {
-            "face_name": "方脸",
-            "face_desc": "轮廓分明有气场，需要柔和下颌线",
-            "features": ["下颌骨明显", "额头与下颚等宽", "脸部线条硬朗"],
-            "best_length": "中长发（过下颌）",
-            "recommended": [
-                ("大波浪侧分", "柔和下颌线，增加温柔感", "适合日常/约会"),
-                ("层次长卷发", "用弧度中和棱角", "适合通勤/休闲"),
-                ("侧分微卷LOB", "修饰颧骨和下颌", "适合职场"),
-                ("八字刘海+长卷发", "遮挡颧骨，增加柔和", "适合日常"),
-            ],
-            "avoid": [
-                ("齐耳短发", "突出下颌角"),
-                ("中分直发贴脸", "强调脸部棱角"),
-                ("超短精灵头", "暴露脸型缺点"),
-            ],
-            "styling": "发尾微卷向内收，用弧度包裹下颌角",
-            "maintenance": "6-8周修剪",
-            "colors": ["深棕", "暖茶色", "焦糖棕", "蜂蜜色"],
-        },
-        "long": {
-            "face_name": "长脸",
-            "face_desc": "纵向比例偏长，需要横向拓宽平衡",
-            "features": ["脸长明显大于脸宽", "额头偏高", "下巴偏长"],
-            "best_length": "中长发（肩部附近）",
-            "recommended": [
-                ("空气刘海+波浪卷", "缩短额头，增加横向宽度", "适合日常/约会"),
-                ("蓬松锁骨发", "横向拓宽视觉", "适合通勤"),
-                ("法式刘海+微卷", "柔和额头线条", "适合休闲/约会"),
-                ("齐肩卷发", "增加两侧蓬松度", "适合日常"),
-            ],
-            "avoid": [
-                ("中分直长发", "更显脸长"),
-                ("高马尾/丸子头", "拉长脸型"),
-                ("头顶过度蓬松", "纵向延伸"),
-            ],
-            "styling": "刘海遮额头，两侧增加蓬松感",
-            "maintenance": "6-8周修剪",
-            "colors": ["深棕", "暖栗色", "巧克力色", "红棕色"],
-        },
-        "heart": {
-            "face_name": "心形脸",
-            "face_desc": "额头宽下巴尖，需要平衡上下比例",
-            "features": ["额头较宽", "下巴尖", "颧骨突出"],
-            "best_length": "中长发（锁骨至胸）",
-            "recommended": [
-                ("侧分长刘海", "修饰额头宽度", "适合日常/职场"),
-                ("下巴以下微卷", "增加下颚丰满感", "适合约会"),
-                ("层次感中长发", "柔和颧骨", "适合通勤"),
-                ("八字刘海+长直", "修饰额头，突出下巴优势", "适合日常"),
-            ],
-            "avoid": [
-                ("超短发+露额头", "暴露宽额头"),
-                ("顶部过度蓬松", "上重下轻"),
-                ("齐刘海贴脸直发", "压抑五官"),
-            ],
-            "styling": "侧分刘海修饰额头，发尾微卷增加下半脸分量",
-            "maintenance": "6-8周修剪",
-            "colors": ["蜂蜜茶", "亚麻棕", "冷棕灰", "奶茶棕"],
-        },
-        "diamond": {
-            "face_name": "菱形脸",
-            "face_desc": "颧骨突出，额头和下颚偏窄，需要柔和颧骨",
-            "features": ["颧骨最宽", "额头窄", "下巴尖"],
-            "best_length": "中长发",
-            "recommended": [
-                ("八字刘海+微卷", "遮挡颧骨，增加额头宽度", "适合日常"),
-                ("层次长卷发", "柔和颧骨线条", "适合约会/通勤"),
-                ("侧分LOB", "修饰颧骨和窄额头", "适合职场"),
-                ("蓬松波浪卷", "增加额头和下颚丰满感", "适合正式"),
-            ],
-            "avoid": [
-                ("中分直发贴脸", "突出颧骨"),
-                ("高马尾", "暴露颧骨宽度"),
-                ("超短发", "无修饰显颧骨突出"),
-            ],
-            "styling": "刘海从颧骨处开始外翻，发根吹蓬松",
-            "maintenance": "6-8周修剪",
-            "colors": ["深茶色", "冷棕", "黑茶", "栗色"],
-        },
-    },
-    "male": {
-        "oval": {
-            "face_name": "鹅蛋脸",
-            "face_desc": "最标准男性脸型，百搭之选",
-            "features": ["比例匀称", "下颌线条流畅", "额头适中"],
-            "best_length": "3-7cm",
-            "recommended": [
-                ("韩式微分碎盖", "清爽自然，修饰额头", "适合日常/校园"),
-                ("侧分油头", "利落成熟，增加气场", "适合职场/商务"),
-                ("前刺短发", "阳光精神，立体感强", "适合运动/日常"),
-                ("微卷纹理烫", "文艺有型，增加发量感", "适合约会/休闲"),
-            ],
-            "avoid": [
-                ("过度贴头皮", "显没精神"),
-                ("厚齐刘海", "压抑五官显幼稚"),
-                ("过度油头", "显老气"),
-            ],
-            "styling": "吹干头顶蓬松，少量发泥抓出纹理",
-            "maintenance": "3-4周修剪两侧",
-            "colors": ["自然黑", "深棕", "冷茶色"],
-        },
-        "round": {
-            "face_name": "圆脸",
-            "face_desc": "可爱亲和，需要增加纵向高度拉长脸型",
-            "features": ["脸宽脸长接近", "下颌圆润", "颧骨较宽"],
-            "best_length": "顶部5-8cm",
-            "recommended": [
-                ("飞机头/上梳", "增加头顶高度拉长脸型", "适合日常/运动"),
-                ("侧分上梳", "利落有型，拉长比例", "适合职场"),
-                ("前刺碎发", "阳光精神，增加立体", "适合运动/休闲"),
-                ("短寸+两侧渐变", "干净利落，弱化圆润感", "适合运动"),
-            ],
-            "avoid": [
-                ("贴头皮齐刘海", "更显脸圆"),
-                ("两侧过宽", "横向扩张"),
-                ("中分长发", "暴露脸型"),
-            ],
-            "styling": "头顶吹高蓬松，两侧收紧渐变",
-            "maintenance": "2-3周修剪两侧",
-            "colors": ["自然黑", "深棕"],
-        },
-        "square": {
-            "face_name": "方脸",
-            "face_desc": "硬朗阳刚，适合利落发型",
-            "features": ["下颌骨明显", "额头宽阔", "脸部线条硬朗"],
-            "best_length": "3-6cm",
-            "recommended": [
-                ("短寸/圆寸", "硬汉风格，突出轮廓", "适合运动/日常"),
-                ("侧分上梳", "利落成熟，搭配下颌线", "适合职场"),
-                ("渐变短发", "干净利落，现代感", "适合日常/通勤"),
-                ("微侧分碎发", "柔和但不失阳刚", "适合约会"),
-            ],
-            "avoid": [
-                ("长发遮脸", "掩盖硬朗优势"),
-                ("厚重刘海", "压抑五官"),
-                ("蓬松爆炸头", "头部比例失调"),
-            ],
-            "styling": "保持两侧干净利落，顶部微抓纹理",
-            "maintenance": "2-3周修剪",
-            "colors": ["自然黑", "深棕"],
-        },
-        "long": {
-            "face_name": "长脸",
-            "face_desc": "纵向偏长，需要横向拓宽平衡",
-            "features": ["脸长明显大于脸宽", "额头偏高", "下巴偏长"],
-            "best_length": "3-5cm",
-            "recommended": [
-                ("齐刘海碎发", "缩短额头比例", "适合日常/校园"),
-                ("侧分微卷", "增加横向宽度", "适合约会/休闲"),
-                ("纹理烫+刘海", "柔和额头线条", "适合文艺/日常"),
-                ("短侧分+微刘海", "平衡纵向比例", "适合通勤"),
-            ],
-            "avoid": [
-                ("上梳飞机头", "更显脸长"),
-                ("短寸无刘海", "暴露脸长"),
-                ("头顶过度蓬松", "纵向延伸"),
-            ],
-            "styling": "刘海遮额头，避免头顶过高",
-            "maintenance": "3-4周修剪",
-            "colors": ["深棕", "暖茶色", "栗色"],
-        },
-        "heart": {
-            "face_name": "心形脸",
-            "face_desc": "额头宽下巴尖，需要平衡上下",
-            "features": ["额头较宽", "下巴尖", "颧骨突出"],
-            "best_length": "3-6cm",
-            "recommended": [
-                ("侧分上梳", "修饰额头宽度", "适合职场/商务"),
-                ("微分碎盖", "柔和额头，增加层次", "适合日常/校园"),
-                ("纹理烫", "增加发量感和质感", "适合约会"),
-                ("短侧分", "利落修饰额头", "适合通勤"),
-            ],
-            "avoid": [
-                ("两侧推光+顶部高", "上重下轻"),
-                ("无刘海露额头", "暴露宽额头"),
-                ("超短寸", "无修饰"),
-            ],
-            "styling": "侧分刘海修饰额头，两侧不要推太短",
-            "maintenance": "3-4周修剪",
-            "colors": ["自然黑", "深棕", "冷茶色"],
-        },
-        "diamond": {
-            "face_name": "菱形脸",
-            "face_desc": "颧骨突出，需要柔和两侧",
-            "features": ["颧骨最宽", "额头窄", "下巴尖"],
-            "best_length": "3-7cm",
-            "recommended": [
-                ("微分碎盖", "增加额头宽度感", "适合日常/校园"),
-                ("侧分纹理烫", "柔和颧骨", "适合约会/休闲"),
-                ("微卷侧分", "增加两侧丰满感", "适合通勤"),
-                ("蓬松微卷", "平衡颧骨突出", "适合文艺"),
-            ],
-            "avoid": [
-                ("两侧推光", "突出颧骨"),
-                ("贴头皮", "暴露颧骨宽度"),
-                ("高上梳", "暴露额头窄"),
-            ],
-            "styling": "两侧保持一定长度包裹颧骨，顶部微蓬松",
-            "maintenance": "3-4周修剪",
-            "colors": ["深棕", "冷茶色", "亚麻棕"],
-        },
-    },
-}
-
-
-def determine_face_shape(forehead_ratio=None, cheekbone_ratio=None, jawline_ratio=None):
-    """根据面部比例判定脸型（可选手动指定）"""
-    # 默认返回oval，实际应用中由AI分析
-    return "oval"
 
 
 def generate_hairstyle_report(user_name, photo_base64, analysis, gender="female"):
-    """生成发型美学升级报告 HTML"""
+    """生成发型美学升级报告 HTML（严格参照参考图模板）"""
     season = analysis.get("season", "秋柔")
     face_shape = analysis.get("face_shape", "oval")
-
+    
     gender_data = HAIRSTYLE_DATA.get(gender, HAIRSTYLE_DATA["female"])
     face_data = gender_data.get(face_shape, gender_data["oval"])
-
+    
+    # 关键特征分析
+    features = analysis.get("hair_features", {
+        "face_shape": face_data.get("face_name", "椭圆偏长"),
+        "hair_density": "中等偏多",
+        "hair_texture": face_data.get("texture", "直发偏硬"),
+        "natural_wave": "轻微自然弯",
+        "forehead_ratio": "偏高（适合露额）",
+        "current_length": "中短",
+        "styling_difficulty": "中等"
+    })
+    
+    # 6个标注点
+    annotations = analysis.get("hair_annotations", [
+        ("01", "刘海/前额", "自然上扬，露出额头"),
+        ("02", "头顶蓬松度", "提升蓬松度，增加高度"),
+        ("03", "两侧收整", "自然收束，干净利落"),
+        ("04", "层次感", "轻盈层次，增强动感"),
+        ("05", "发尾处理", "修剪整齐，清爽干净"),
+        ("06", "发色建议", "自然深棕，低调显质感")
+    ])
+    
     # 推荐发型
-    best_html = "".join(f'''<div style="background:#F8FFF8;border-radius:10px;padding:12px;flex:1;min-width:140px;border:1px solid #E0F0E0">
-        <div style="font-size:12px;color:#27AE60;font-weight:600;margin-bottom:4px">✓ {name}</div>
-        <div style="font-size:11px;color:#555">{desc}</div>
-        <div style="font-size:10px;color:#999;margin-top:4px">{scene}</div>
-    </div>''' for name, desc, scene in face_data["recommended"])
-
+    best_options = analysis.get("best_hairstyles", [
+        ("轻盈层次剪", "轻盈自然，修饰脸型", "日常百搭"),
+        ("韩式清爽风", "清爽精神，日常高级", "通勤约会"),
+        ("偏分自然风", "增加轮廓感，更显利落", "商务社交"),
+        ("空气感纹理", "更有空气感，减少沉闷", "休闲度假")
+    ])
+    
     # 不推荐
-    avoid_html = "".join(f'''<div style="background:#FFF5F5;border-radius:10px;padding:12px;flex:1;min-width:140px;border:1px solid #F0E0E0">
-        <div style="font-size:12px;color:#C0392B;font-weight:600;margin-bottom:4px">✕ {name}</div>
-        <div style="font-size:11px;color:#555">{desc}</div>
-    </div>''' for name, desc in face_data["avoid"])
-
-    # 特征
-    features_html = "".join(f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
-                           f'<span style="position:absolute;left:0;color:#2C3E50">•</span>{f}</li>'
-                           for f in face_data["features"])
-
-    # 发色
-    color_map = {"黑": "#333333", "棕": "#5C3D28", "茶": "#8B6745", "灰": "#A89F91"}
-    def get_color_hex(c):
-        for kw, hex_val in color_map.items():
-            if kw in c:
-                return hex_val
-        return "#7A5436"
-    colors_html = "".join(f'<div style="display:inline-flex;flex-direction:column;align-items:center;margin:6px">'
-                          f'<div style="width:36px;height:36px;border-radius:50%;background:{get_color_hex(c)};border:2px solid #E0E0E0"></div>'
-                          f'<span style="font-size:9px;color:#666;margin-top:4px">{c}</span></div>'
-                          for c in face_data["colors"])
-
-    gender_label = "女士" if gender == "female" else "男士"
+    avoid_styles = analysis.get("avoid_hairstyles", [
+        ("过度贴头皮", "显疲惫，显脸大"),
+        ("过厚齐刘海", "压住五官，显沉闷"),
+        ("过度油头", "显老气，过于刻意")
+    ])
+    
+    # 实用指南
+    guide = analysis.get("hair_guide", {
+        "best_length": f"约 {face_data.get('length_range', '4-7')} cm，保持层次与灵活度",
+        "trim_focus": f"头顶层次 + 侧区收束，发尾轻薄处理",
+        "styling": "吹干头顶蓬松，少量发泥/发蜡定型",
+        "maintenance": f"{face_data.get('trim_cycle', '4-5')} 周修剪一次",
+        "colors": [("自然黑", "#1C1C1C"), ("深棕色", "#5C3D28"), ("亚麻棕", "#8B6745"), ("冷棕色", "#6B4E34")]
+    })
+    
+    # 特征HTML
+    feat_icons = ["📐", "💇", "✨", "🌀", "📏", "✂️", "⚡"]
+    feat_html = "".join(
+        f'<div class="feat-item"><span class="feat-icon">{icon}</span>'
+        f'<span class="feat-label">{label}</span>'
+        f'<span class="feat-value">{value}</span></div>'
+        for icon, (label, value) in zip(feat_icons, [
+            ("脸型", features.get("face_shape", "")),
+            ("发量", features.get("hair_density", "")),
+            ("发质", features.get("hair_texture", "")),
+            ("弯曲度", features.get("natural_wave", "")),
+            ("额头比", features.get("forehead_ratio", "")),
+            ("当前长度", features.get("current_length", "")),
+            ("打理难度", features.get("styling_difficulty", ""))
+        ])
+    )
+    
+    # 标注HTML
+    ann_html = "".join(
+        f'<div class="ann-item"><span class="ann-num">{num}</span>'
+        f'<span class="ann-label">{label}</span>'
+        f'<span class="ann-desc">{desc}</span></div>'
+        for num, label, desc in annotations
+    )
+    
+    # 推荐HTML
+    best_html = "".join(
+        f'<div class="best-card"><div class="best-photo">💇</div>'
+        f'<div class="best-name">✓ {name}</div>'
+        f'<div class="best-desc">{desc}</div>'
+        f'<div class="best-scene">{scene}</div></div>'
+        for name, desc, scene in best_options
+    )
+    
+    # 不推荐HTML
+    avoid_html = "".join(
+        f'<div class="avoid-card"><div class="avoid-photo">💇</div>'
+        f'<div class="avoid-name">✕ {name}</div>'
+        f'<div class="avoid-reason">{reason}</div></div>'
+        for name, reason in avoid_styles
+    )
+    
+    # 指南HTML
+    colors_html = "".join(
+        f'<div class="guide-color"><div class="color-circle" style="background:{hex}"></div>{name}</div>'
+        for name, hex in guide.get("colors", [])
+    )
 
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -1243,77 +1381,107 @@ def generate_hairstyle_report(user_name, photo_base64, analysis, gender="female"
 <style>
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-       background:#F5F5F5; color:#2C3E50; max-width:860px; margin:0 auto;
+       background:#F8F9FA; color:#2C3E50; max-width:900px; margin:0 auto;
        padding:20px; line-height:1.6; }}
-.header {{ text-align:center; padding:30px 20px 16px; background:#FFF;
-           border-radius:16px; margin-bottom:16px; }}
+.header {{ background:#FFF; border-radius:16px 16px 0 0; padding:24px; display:flex; justify-content:space-between; align-items:center; }}
 .header h1 {{ font-size:26px; color:#1B3A5C; font-weight:600; }}
-.header .sub {{ font-size:13px; color:#7F8C8D; margin-top:4px; }}
-.section {{ background:#FFF; border-radius:16px; padding:24px; margin:16px 0;
+.header .sub {{ font-size:12px; color:#7F8C8D; }}
+.header .tag {{ font-size:10px; color:#95A5A6; letter-spacing:1px; }}
+.tabs {{ display:flex; gap:8px; margin-top:8px; }}
+.tab {{ padding:4px 14px; border-radius:20px; font-size:11px; border:1px solid #E0E0E0; color:#666; }}
+.tab.active {{ border-color:#3498DB; color:#3498DB; background:#EBF5FB; }}
+.section {{ background:#FFF; border-radius:16px; padding:24px; margin:0 0 16px 0;
            box-shadow:0 2px 12px rgba(0,0,0,0.04); }}
-.section-title {{ font-size:16px; color:#1B3A5C; font-weight:600; margin-bottom:16px;
-                  padding-bottom:8px; border-bottom:2px solid #EBF0F4; }}
-.profile-box {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
-.photo-box {{ border-radius:12px; overflow:hidden; background:#F0F0F0;
-              aspect-ratio:3/4; display:flex; align-items:center; justify-content:center;
-              border:2px solid #E0E0E0; position:relative; }}
-.photo-box img {{ width:100%; height:100%; object-fit:cover; }}
-.photo-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px;
-                border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
-.label-before {{ background:#7F8C8D; }}
-.label-after {{ background:#27AE60; }}
-.data-table {{ width:100%; border-collapse:collapse; margin:12px 0; }}
-.data-table td {{ padding:8px 12px; font-size:13px; border-bottom:1px solid #F0F0F0; }}
-.data-table td:first-child {{ color:#888; width:120px; }}
-.feature-list {{ list-style:none; padding:0; }}
-.guide-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }}
-.guide-card {{ background:#F8F9FA;border-radius:10px;padding:14px;text-align:center }}
-.guide-card h4 {{ font-size:13px;color:#2C3E50;margin-bottom:6px }}
-.guide-card p {{ font-size:11px;color:#666 }}
-.best-row {{ display:flex; gap:12px; flex-wrap:wrap; margin:12px 0 }}
-.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px;
-           border-top:1px solid #E8ECF0; margin-top:16px; }}
+
+/* Key features + B/A */
+.ba-with-features {{ display:grid; grid-template-columns:200px 1fr; gap:20px; }}
+.features-panel {{ background:#F8F9FA; border-radius:10px; padding:16px; }}
+.features-panel h3 {{ font-size:13px; color:#1B3A5C; margin-bottom:12px; }}
+.feat-item {{ display:flex; align-items:center; gap:8px; margin:8px 0; }}
+.feat-icon {{ font-size:14px; width:24px; text-align:center; }}
+.feat-label {{ font-size:11px; color:#8B7355; min-width:60px; }}
+.feat-value {{ font-size:12px; color:#333; font-weight:500; }}
+
+/* Before/After */
+.ba-section {{ display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:start; }}
+.ba-photo {{ border-radius:12px; overflow:hidden; background:#F0F0F0; aspect-ratio:3/4;
+              display:flex; align-items:center; justify-content:center; position:relative;
+              border:2px solid #E0E0E0; }}
+.ba-photo img {{ width:100%; height:100%; object-fit:cover; }}
+.ba-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px; border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
+.ba-label.before {{ background:#7F8C8D; }}
+.ba-label.after {{ background:#27AE60; }}
+.ba-arrow {{ display:flex; flex-direction:column; align-items:center; padding:20px 8px; }}
+.ba-arrow .arrow {{ font-size:28px; color:#27AE60; }}
+.ba-arrow .text {{ font-size:10px; color:#27AE60; letter-spacing:1px; }}
+
+/* Annotations */
+.ann-list {{ margin-top:12px; }}
+.ann-item {{ display:flex; align-items:center; gap:8px; margin:6px 0; }}
+.ann-num {{ width:24px; height:24px; border-radius:50%; background:#27AE60; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; }}
+.ann-label {{ font-size:12px; color:#1B3A5C; font-weight:500; min-width:70px; }}
+.ann-desc {{ font-size:11px; color:#666; }}
+
+/* Best/Avoid */
+.options-grid {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
+.options-col h3 {{ font-size:14px; margin-bottom:12px; padding-bottom:6px; border-bottom:2px solid; }}
+.options-col.best h3 {{ color:#27AE60; border-color:#E0F0E0; }}
+.options-col.avoid h3 {{ color:#C0392B; border-color:#F0E0E0; }}
+.best-card {{ background:#F8FFF8; border-radius:10px; padding:12px; margin:8px 0; border:1px solid #E0F0E0; display:flex; gap:12px; align-items:center; }}
+.best-photo {{ width:60px; height:70px; background:#E0F0E0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }}
+.best-name {{ font-size:12px; color:#27AE60; font-weight:600; }}
+.best-desc {{ font-size:11px; color:#555; }}
+.best-scene {{ font-size:10px; color:#999; }}
+.avoid-card {{ background:#FFF5F5; border-radius:10px; padding:12px; margin:8px 0; border:1px solid #F0E0E0; display:flex; gap:12px; align-items:center; }}
+.avoid-photo {{ width:60px; height:70px; background:#F0E0E0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }}
+.avoid-name {{ font-size:12px; color:#C0392B; font-weight:600; }}
+.avoid-reason {{ font-size:11px; color:#666; }}
+
+/* Guide */
+.guide-row {{ display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }}
+.guide-item {{ background:#F8F9FA; border-radius:10px; padding:14px; text-align:center; }}
+.guide-item .g-icon {{ font-size:20px; margin-bottom:6px; }}
+.guide-item h4 {{ font-size:12px; color:#1B3A5C; margin-bottom:6px; }}
+.guide-item p {{ font-size:11px; color:#666; }}
+.guide-colors {{ display:flex; gap:8px; justify-content:center; margin-top:6px; }}
+.guide-color {{ text-align:center; }}
+.color-circle {{ width:28px; height:28px; border-radius:50%; margin:0 auto 2px; border:1px solid #E0E0E0; }}
+.color-circle + div {{ font-size:9px; color:#666; }}
+.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px; background:#FFF; border-radius:0 0 16px 16px; }}
+.warning {{ font-size:10px; color:#E67E22; margin-top:8px; }}
 </style>
 </head>
 <body>
 <div class="header">
-    <h1>AI 发型美学升级报告</h1>
-    <div class="sub">Before & After Hairstyle Upgrade Report</div>
+    <div>
+        <h1>AI 发型美学升级报告</h1>
+        <div class="sub">Before & After Hairstyle Upgrade Report</div>
+        <div class="tabs"><span class="tab">HAIR RESET</span><span class="tab">STYLE PROPOSAL</span><span class="tab active">BEST CUT FOR YOU</span></div>
+    </div>
+    <div class="tag">Personal Hairstyle Upgrade</div>
 </div>
 
 <div class="section">
-    <div class="profile-box">
-        <div>
-            <div class="photo-box">
-                <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>👤</div>'">
-                <div class="photo-label label-before">BEFORE</div>
-            </div>
-            <div style="margin-top:12px">
-                <div style="font-size:14px;font-weight:600;color:#2C3E50;margin-bottom:8px">Key Features 现状解析</div>
-                <table class="data-table">
-                    <tr><td>脸型</td><td>{face_data['face_name']}</td></tr>
-                    <tr><td>推荐长度</td><td>{face_data['best_length']}</td></tr>
-                    <tr><td>脸型特点</td><td>{face_data['face_desc']}</td></tr>
-                    <tr><td>特征分析</td><td><ul class="feature-list">{features_html}</ul></td></tr>
-                </table>
-            </div>
+    <div class="ba-with-features">
+        <div class="features-panel">
+            <h3>KEY FEATURES 关键特征分析</h3>
+            {feat_html}
         </div>
         <div>
-            <div class="photo-box">
-                <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>✨</div>'">
-                <div class="photo-label label-after">AFTER（模拟）</div>
-            </div>
-            <div style="margin-top:12px">
-                <div style="font-size:14px;font-weight:600;color:#27AE60;margin-bottom:8px">UPGRADE 美学升级方向</div>
-                <div style="background:#F8FFF8;border-radius:10px;padding:14px">
-                    <div style="font-size:13px;color:#333;line-height:1.8">
-                        <b>01 刘海：</b>自然修饰额头，露出优势<br>
-                        <b>02 头顶：</b>提升蓬松度，增加高度<br>
-                        <b>03 两侧：</b>干净利落或包裹修饰<br>
-                        <b>04 层次：</b>轻盈层次，增强动感<br>
-                        <b>05 发尾：</b>修剪整齐，清爽干净<br>
-                        <b>06 发色：</b>自然深色系，低调显质感<br>
+            <div class="ba-section">
+                <div>
+                    <div class="ba-photo">
+                        <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='👤'">
+                        <div class="ba-label before">BEFORE 当前发型</div>
                     </div>
+                </div>
+                <div class="ba-arrow"><div class="arrow">➤</div><div class="text">UPGRADE</div></div>
+                <div>
+                    <div class="ba-photo">
+                        <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='✨'">
+                        <div class="ba-label after">AFTER 升级后效果</div>
+                    </div>
+                    <div class="ann-list">{ann_html}</div>
                 </div>
             </div>
         </div>
@@ -1321,305 +1489,45 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 </div>
 
 <div class="section">
-    <div class="section-title">✅ BEST OPTIONS 推荐发型方案</div>
-    <div class="best-row">{best_html}</div>
-</div>
-
-<div class="section">
-    <div class="section-title">❌ LESS FLATTERING 不推荐风格</div>
-    <div class="best-row">{avoid_html}</div>
-</div>
-
-<div class="section">
-    <div class="section-title">HAIR STYLE GUIDE 发型指南</div>
-    <div class="guide-grid">
-        <div class="guide-card">
-            <h4>✂️ 最佳长度</h4>
-            <p>{face_data['best_length']}</p>
+    <div class="options-grid">
+        <div class="options-col best">
+            <h3>✓ BEST OPTIONS 推荐发型方案</h3>
+            {best_html}
         </div>
-        <div class="guide-card">
-            <h4>✂️ 修剪重点</h4>
-            <p>头顶层次 + 两侧修饰<br>发尾轻薄处理</p>
-        </div>
-        <div class="guide-card">
-            <h4>💇 打理方式</h4>
-            <p>{face_data['styling']}</p>
-        </div>
-        <div class="guide-card">
-            <h4>📅 维护周期</h4>
-            <p>{face_data['maintenance']}</p>
+        <div class="options-col avoid">
+            <h3>✕ LESS FLATTERING 不推荐风格</h3>
+            {avoid_html}
         </div>
     </div>
 </div>
 
 <div class="section">
-    <div class="section-title">🎨 推荐发色</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">{colors_html}</div>
+    <div class="section-title" style="font-size:14px">HAIR STYLE GUIDE 实用指南</div>
+    <div class="guide-row">
+        <div class="guide-item"><div class="g-icon">✂️</div><h4>最佳发长建议</h4><p>{guide.get('best_length', '')}</p></div>
+        <div class="guide-item"><div class="g-icon">💇</div><h4>修剪重点</h4><p>{guide.get('trim_focus', '')}</p></div>
+        <div class="guide-item"><div class="g-icon">💨</div><h4>日常打理方式</h4><p>{guide.get('styling', '')}</p></div>
+        <div class="guide-item"><div class="g-icon">📅</div><h4>建议维护周期</h4><p>{guide.get('maintenance', '')}</p></div>
+        <div class="guide-item"><div class="g-icon">🎨</div><h4>推荐发色</h4><div class="guide-colors">{colors_html}</div></div>
+    </div>
 </div>
 
 <div class="footer">
-    <p>⚠️ 本报告为 AI 发型美学视觉提案，仅供参考。实际发型建议请以专业发型师面诊为准。</p>
-    <p>文府 AI 形象诊断系统 · {gender_label}版 · {'datetime'}</p>
+    <p>本报告为 AI 发型美学视觉提案，仅供参考。实际发型建议请以专业发型师面诊为准。</p>
+    <p>文府 AI 形象诊断系统 · {datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}</p>
 </div>
 </body>
 </html>'''
-    # Fix the datetime placeholder
-    import datetime as dt
-    html = html.replace("{'datetime'}", dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
     return html
 
 
-# ==================== 衣品升级改造数据 ====================
-STYLE_THEMES = {
-    "韩系轻潮": {
-        "name": "韩系轻潮焕新",
-        "name_en": "Korean Clean Street Reset",
-        "desc": "以干净利落为基础，融合韩式简约与日式街头感，打造适合日常多场景穿着的清爽有质感造型。",
-        "keywords": ["利落", "层次", "质感", "清爽"],
-        "color_palette": {
-            "main_60": [("炭灰", "#3D3D3D"), ("米白", "#F5F0E8"), ("橄榄绿", "#5C6B4F")],
-            "support_30": [("牛仔蓝", "#4A6B8A"), ("卡其灰", "#A89F91")],
-            "accent_10": [("金属银", "#A8A8A8")],
-        },
-        "materials": [
-            ("纯棉", "舒适透气", "#F5F0E8"),
-            ("尼龙", "挺括耐磨", "#E8E0D0"),
-            ("牛仔", "经典耐穿", "#4A6B8A"),
-            ("针织", "柔软亲肤", "#D4C5B0"),
-            ("皮革", "质感高级", "#5C4033"),
-        ],
-        "silhouette_rules": [
-            "上短下长，优化身材比例",
-            "外松内紧，保持松弛有度",
-            "肩部合身不塌",
-            "裤装垂坠感拉长腿线",
-            "整体干净利落，宽松但有型",
-        ],
-        "looks": [
-            ("LOOK 01", "日常通勤", "深色短外套+深色西裤", "简约利落干练"),
-            ("LOOK 02", "周末出街", "牛仔外套+白色休闲裤", "松弛有度层次丰富"),
-            ("LOOK 03", "约会漫步", "米色针织外套+深色长裤", "温柔质感干净高级"),
-        ],
-        "key_pieces": [
-            ("短款夹克", "挺括有型"),
-            ("质感T恤", "干净百搭"),
-            ("直筒西裤", "垂坠显腿长"),
-            ("斜挎包", "实用有型"),
-            ("复古运动鞋", "质感加分"),
-            ("银色项链", "精致点缀"),
-        ],
-        "detail_notes": [
-            "领口干净不拖沓",
-            "层次丰富内+外",
-            "裤长盖鞋面自然垂坠",
-            "配饰项链+包提升精致感",
-            "外套长度及腰优化比例",
-            "鞋子复古款提升整体质感",
-        ],
-        "issues_before": ["版型宽松没型", "颜色单调", "缺乏层次感", "缺少配饰", "整体不够精致"],
-        "summary": "通过廓形优化、色彩升级和细节搭配，在保留个人气质的同时，让整体造型更有层次感和质感。风格更明确，形象更帅气，轻松驾驭不同场合，展现更自信迷人的自己。",
-    },
-    "日系极简": {
-        "name": "日系极简主义",
-        "name_en": "Japanese Minimalist Style",
-        "desc": "以无印良品风格为基调，追求自然、舒适、低调的质感，用极简的线条和中性色调打造高级感。",
-        "keywords": ["极简", "自然", "舒适", "低调"],
-        "color_palette": {
-            "main_60": [("米白", "#F5F0E8"), ("深灰", "#4A4A4A"), ("藏青", "#2C3E50")],
-            "support_30": [("亚麻色", "#C4A882"), ("燕麦色", "#D4C5B0")],
-            "accent_10": [("深棕", "#5C4033")],
-        },
-        "materials": [
-            ("亚麻", "自然透气", "#C4A882"),
-            ("纯棉", "亲肤舒适", "#F5F0E8"),
-            ("羊毛", "温暖质感", "#8B7D6B"),
-            ("帆布", "休闲耐用", "#D4C5B0"),
-            ("棉麻混纺", "轻盈垂坠", "#E8E0D0"),
-        ],
-        "silhouette_rules": [
-            "宽松直筒廓形",
-            "自然垂坠不紧绷",
-            "层次感通过材质差异体现",
-            "裤装以阔腿/直筒为主",
-            "整体留白感，不过度装饰",
-        ],
-        "looks": [
-            ("LOOK 01", "日常通勤", "亚麻衬衫+阔腿裤", "自然清爽"),
-            ("LOOK 02", "周末出街", "棉麻T恤+直筒裙/裤", "松弛自在"),
-            ("LOOK 03", "文艺聚会", "针织开衫+棉质长裙/裤", "温婉知性"),
-        ],
-        "key_pieces": [
-            ("亚麻衬衫", "自然透气"),
-            ("阔腿裤", "垂坠有型"),
-            ("针织开衫", "温柔层次"),
-            ("帆布托特包", "休闲实用"),
-            ("简约平底鞋", "舒适百搭"),
-            ("细框眼镜", "文艺点缀"),
-        ],
-        "detail_notes": [
-            "领口自然微敞",
-            "材质混搭增加层次",
-            "裤长自然堆叠",
-            "包包简约大容量",
-            "鞋子低跟舒适",
-            "配饰少而精",
-        ],
-        "issues_before": ["颜色过于鲜艳", "版型紧身不自然", "装饰过多", "风格不统一", "缺乏质感"],
-        "summary": "去除多余装饰，回归服装本质。用自然材质和中性色调打造舒适有质感的日常造型，展现从容自信的生活态度。",
-    },
-    "美式复古": {
-        "name": "美式复古潮流",
-        "name_en": "American Vintage Trend",
-        "desc": "融合90年代美式街头元素，用牛仔、工装、运动等经典单品，打造有态度的复古潮流感。",
-        "keywords": ["复古", "街头", "态度", "经典"],
-        "color_palette": {
-            "main_60": [("牛仔蓝", "#4A6B8A"), ("军绿", "#4B5320"), ("炭灰", "#3D3D3D")],
-            "support_30": [("砖红", "#A0522D"), ("卡其", "#C4A882")],
-            "accent_10": [("亮橙", "#FF6B35")],
-        },
-        "materials": [
-            ("牛仔", "经典耐穿", "#4A6B8A"),
-            ("工装布", "硬朗耐磨", "#4B5320"),
-            ("摇粒绒", "温暖复古", "#8B7D6B"),
-            ("皮革", "质感态度", "#5C4033"),
-            ("针织卫衣", "舒适休闲", "#A89F91"),
-        ],
-        "silhouette_rules": [
-            "宽松Oversize廓形",
-            "叠穿增加层次感",
-            "工装裤/阔腿裤为主",
-            "外套以夹克/卫衣为主",
-            "整体粗犷有态度",
-        ],
-        "looks": [
-            ("LOOK 01", "日常出街", "复古卫衣+工装裤", "休闲有态度"),
-            ("LOOK 02", "周末聚会", "牛仔外套+直筒牛仔裤", "经典复古"),
-            ("LOOK 03", "音乐节", "印花T恤+工装短裤", "活力街头"),
-        ],
-        "key_pieces": [
-            ("复古卫衣", "舒适百搭"),
-            ("工装裤", "硬朗有型"),
-            ("牛仔夹克", "经典不过时"),
-            ("帆布双肩包", "实用街头"),
-            ("复古板鞋", "质感加分"),
-            ("棒球帽", "街头点缀"),
-        ],
-        "detail_notes": [
-            "领口微敞显随性",
-            "叠穿T恤露出下摆",
-            "裤脚微卷显利落",
-            "配饰增加街头感",
-            "鞋子复古款提升整体",
-            "帽子增加造型感",
-        ],
-        "issues_before": ["风格过于正式", "颜色单调乏味", "缺乏个性", "没有层次", "不够有态度"],
-        "summary": "用复古单品和街头元素打造有态度的造型，保留个人特色的同时增加时尚感和辨识度。",
-    },
-    "通勤高级感": {
-        "name": "通勤高级感",
-        "name_en": "Office Chic Upgrade",
-        "desc": "以职场通勤为基础，用高级面料和剪裁提升整体质感，打造干练又不失女性/男性魅力的职场形象。",
-        "keywords": ["干练", "高级", "专业", "优雅"],
-        "color_palette": {
-            "main_60": [("藏青", "#2C3E50"), ("米白", "#F5F0E8"), ("炭灰", "#3D3D3D")],
-            "support_30": [("酒红", "#722F37"), ("驼色", "#A78B6A")],
-            "accent_10": [("金色", "#B8860B")],
-        },
-        "materials": [
-            ("精纺羊毛", "挺括高级", "#2C3E50"),
-            ("真丝", "光泽优雅", "#F5F0E8"),
-            ("西装面料", "专业干练", "#3D3D3D"),
-            ("雪纺", "轻盈飘逸", "#E8E0D0"),
-            ("皮革", "质感点缀", "#5C4033"),
-        ],
-        "silhouette_rules": [
-            "合身剪裁不紧身",
-            "腰线明确优化比例",
-            "外套以西装/风衣为主",
-            "裤装/裙装以直筒/A字为主",
-            "整体利落有气场",
-        ],
-        "looks": [
-            ("LOOK 01", "重要会议", "西装套装+真丝衬衫", "专业干练"),
-            ("LOOK 02", "日常办公", "针织衫+直筒裤", "优雅舒适"),
-            ("LOOK 03", "商务休闲", "风衣+连衣裙/衬衫+西裤", "利落有型"),
-        ],
-        "key_pieces": [
-            ("剪裁西装", "挺括专业"),
-            ("真丝衬衫", "光泽高级"),
-            ("直筒西裤", "利落显腿长"),
-            ("皮质公文包", "专业质感"),
-            ("尖头鞋/乐福鞋", "干练优雅"),
-            ("简约手表", "精致点缀"),
-        ],
-        "detail_notes": [
-            "领口挺括不软塌",
-            "腰线明确显比例",
-            "裤长及鞋面干净利落",
-            "包包专业有质感",
-            "鞋子尖头显气场",
-            "配饰少而精",
-        ],
-        "issues_before": ["过于休闲不够专业", "颜色花哨不沉稳", "版型不合身", "缺乏质感", "整体不够利落"],
-        "summary": "用高级面料和精准剪裁打造专业有气场的职场形象，在保持个人风格的同时提升整体质感和专业度。",
-    },
-    "温柔知性": {
-        "name": "温柔知性风",
-        "name_en": "Gentle Intellectual Style",
-        "desc": "以柔和色调和优雅剪裁为核心，打造温婉知性、有书卷气的女性造型，适合日常和约会场景。",
-        "keywords": ["温柔", "知性", "优雅", "书卷气"],
-        "color_palette": {
-            "main_60": [("奶茶色", "#D4BFA4"), ("柔粉", "#D4A495"), ("米白", "#F5F0E8")],
-            "support_30": [("灰蓝", "#7890A0"), ("薰衣草", "#9B8AA5")],
-            "accent_10": [("玫瑰金", "#B76E79")],
-        },
-        "materials": [
-            ("针织", "柔软温暖", "#D4BFA4"),
-            ("雪纺", "轻盈飘逸", "#F5F0E8"),
-            ("丝绒", "优雅质感", "#722F37"),
-            ("棉麻", "自然舒适", "#C4A882"),
-            ("缎面", "光泽温柔", "#E8E0D0"),
-        ],
-        "silhouette_rules": [
-            "A字/直筒廓形为主",
-            "柔软面料自然垂坠",
-            "裙装以中长款为主",
-            "外套以针织开衫/风衣为主",
-            "整体温柔有女人味",
-        ],
-        "looks": [
-            ("LOOK 01", "日常通勤", "针织衫+A字裙", "温柔知性"),
-            ("LOOK 02", "周末约会", "碎花连衣裙+针织开衫", "甜美优雅"),
-            ("LOOK 03", "文艺聚会", "雪纺衬衫+直筒裤", "清新书卷"),
-        ],
-        "key_pieces": [
-            ("针织开衫", "温柔百搭"),
-            ("A字裙", "优雅显瘦"),
-            ("碎花连衣裙", "甜美浪漫"),
-            ("皮质斜挎包", "精致实用"),
-            ("玛丽珍鞋/平底鞋", "温柔优雅"),
-            ("珍珠耳环", "精致点缀"),
-        ],
-        "detail_notes": [
-            "领口柔和不尖锐",
-            "裙长过膝显优雅",
-            "面料柔软有垂坠",
-            "包包小巧精致",
-            "鞋子低跟温柔",
-            "配饰珍珠/细链",
-        ],
-        "issues_before": ["风格过于硬朗", "颜色暗沉不温柔", "版型过于宽松", "缺乏女性气质", "整体不够精致"],
-        "summary": "用柔和色调和优雅剪裁打造温婉知性的造型，展现女性柔美气质的同时保持日常实穿性。",
-    },
-}
 
 
 def generate_style_report(user_name, photo_base64, analysis):
-    """生成衣品升级改造报告 HTML"""
+    """生成衣品升级改造报告 HTML（严格参照参考图模板 - 9区块布局）"""
     season = analysis.get("season", "秋柔")
     season_data = COLOR_SEASONS.get(season, COLOR_SEASONS["秋柔"])
-
-    # 根据季型自动推荐风格主题
+    
     style_map = {
         "春暖": "韩系轻潮", "春浅": "温柔知性", "春亮": "韩系轻潮",
         "夏浅": "日系极简", "夏柔": "温柔知性", "夏冷": "通勤高级感",
@@ -1627,61 +1535,113 @@ def generate_style_report(user_name, photo_base64, analysis):
         "冬冷": "通勤高级感", "冬深": "通勤高级感", "冬亮": "韩系轻潮",
     }
     theme_name = style_map.get(season, "韩系轻潮")
-    theme = STYLE_THEMES[theme_name]
-
-    # 色系
-    color_main = "".join(f'<div style="display:inline-flex;flex-direction:column;align-items:center;margin:6px">'
-                         f'<div style="width:40px;height:40px;border-radius:50%;background:{hex};border:2px solid #E0E0E0"></div>'
-                         f'<span style="font-size:10px;color:#666;margin-top:4px">{name}</span></div>'
-                         for name, hex in theme["color_palette"]["main_60"])
-    color_support = "".join(f'<div style="display:inline-flex;flex-direction:column;align-items:center;margin:6px">'
-                            f'<div style="width:36px;height:36px;border-radius:50%;background:{hex};border:2px solid #E0E0E0"></div>'
-                            f'<span style="font-size:10px;color:#666;margin-top:4px">{name}</span></div>'
-                            for name, hex in theme["color_palette"]["support_30"])
-    color_accent = "".join(f'<div style="display:inline-flex;flex-direction:column;align-items:center;margin:6px">'
-                           f'<div style="width:32px;height:32px;border-radius:50%;background:{hex};border:2px solid #E0E0E0"></div>'
-                           f'<span style="font-size:10px;color:#666;margin-top:4px">{name}</span></div>'
-                           for name, hex in theme["color_palette"]["accent_10"])
-
-    # 材质
-    materials = "".join(f'<div style="display:flex;flex-direction:column;align-items:center;padding:8px">'
-                        f'<div style="width:48px;height:36px;border-radius:6px;background:{color};border:1px solid #E0E0E0"></div>'
-                        f'<span style="font-size:11px;color:#333;margin-top:4px;font-weight:500">{name}</span>'
-                        f'<span style="font-size:9px;color:#999">{desc}</span></div>'
-                        for name, desc, color in theme["materials"])
-
-    # 廓形规则
-    silhouette = "".join(f'<li style="font-size:12px;color:#555;margin:6px 0;padding-left:16px;position:relative">'
-                         f'<span style="position:absolute;left:0;color:#27AE60">✓</span>{rule}</li>'
-                         for rule in theme["silhouette_rules"])
-
-    # 推荐Look
-    looks = "".join(f'<div style="background:#F8F9FA;border-radius:10px;padding:12px;flex:1;min-width:140px">'
-                    f'<div style="font-size:11px;color:#999;margin-bottom:4px">{look_id}</div>'
-                    f'<div style="font-size:13px;color:#333;font-weight:500;margin-bottom:4px">{scene}</div>'
-                    f'<div style="font-size:11px;color:#666">{desc}</div></div>'
-                    for look_id, scene, desc, _ in theme["looks"])
-
-    # 关键单品
-    pieces = "".join(f'<div style="display:flex;flex-direction:column;align-items:center;padding:8px">'
-                     f'<div style="width:44px;height:44px;border-radius:8px;background:#F0F0F0;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:4px">👔</div>'
-                     f'<span style="font-size:11px;color:#333;font-weight:500">{name}</span>'
-                     f'<span style="font-size:9px;color:#999">{desc}</span></div>'
-                     for name, desc in theme["key_pieces"])
-
+    theme = STYLE_THEMES.get(theme_name, STYLE_THEMES["韩系轻潮"])
+    
+    # 01 风格主题
+    theme_title = theme.get("name", "韩系轻潮")
+    theme_title_en = theme.get("name_en", "Korean Clean Street")
+    theme_desc = theme.get("desc", "以干净廓形为基础，融合韩系简约与日系街头感")
+    
+    # 02 核心变化点 (6项)
+    key_upgrades = ["轮廓更利落", "比例更优化", "层次更完整", "配饰更精致", "整体更上镜", "风格更明确"]
+    
+    # 03 色系选择 (60/30/10)
+    color_main = theme.get("color_palette", {}).get("main_60", [("炭灰", "#3D3D3D"), ("米白", "#F5F0E8"), ("军绿", "#4B5320")])
+    color_support = theme.get("color_palette", {}).get("support_30", [("牛仔蓝", "#4A6B8A"), ("卡其灰", "#C4A882")])
+    color_accent = theme.get("color_palette", {}).get("accent_10", [("金属银", "#C0C0C0")])
+    
+    # 04 材质构成
+    materials = theme.get("materials", [
+        ("纯棉", "透气舒适", "#F5F0E8"), ("尼龙", "顺滑耐磨", "#4A4A4A"),
+        ("牛仔", "经典耐穿", "#4A6B8A"), ("针织", "柔软亲肤", "#D4BFA4"), ("皮革", "质感高级", "#5C4033")
+    ])
+    
+    # 05 廓形策略
+    silhouette = theme.get("silhouette_rules", [
+        "上短下长（优化身材比例）", "外松内紧（松弛有度）",
+        "肩部合身（挺括不垮）", "裤装垂坠（拉长腿部线条）", "整体干净利落（松弛但不邋遢）"
+    ])
+    
+    # 06 推荐Look (3套)
+    looks = theme.get("looks", [
+        ("LOOK 01", "日常通勤", "深色夹克+深色长裤", "简约干净舒适利落"),
+        ("LOOK 02", "周末出街", "牛仔外套+白色休闲裤", "松弛有度层次丰富"),
+        ("LOOK 03", "约会漫步", "米色针织外套+深色长裤", "温柔质感干净高级"),
+    ])
+    
+    # 07 关键单品
+    pieces = theme.get("key_pieces", [
+        ("短款夹克", "挺括有型"), ("质感T恤", "干净百搭"), ("直筒西裤", "垂坠显腿长"),
+        ("斜挎包", "实用有型"), ("复古运动鞋", "质感加分"), ("银色项链", "精致点缀")
+    ])
+    
+    # 08 细节说明
+    details = theme.get("detail_notes", [
+        "领口干净不拖沓", "层次丰富内+外", "裤长盖鞋面自然垂坠",
+        "配饰项链+包提升精致感", "外套长度及腰优化比例", "鞋子复古款提升整体质感"
+    ])
+    
+    # 09 总结
+    summary = theme.get("summary", "通过廓形优化、色彩升级和细节搭配，在保留个人气质的同时，让整体造型更有层次感和质感。")
+    
     # Before问题
-    issues = "".join(f'<li style="font-size:12px;color:#8B7355;margin:4px 0;padding-left:16px;position:relative">'
-                     f'<span style="position:absolute;left:0;color:#C0392B">✕</span>{issue}</li>'
-                     for issue in theme["issues_before"])
+    issues = theme.get("issues_before", ["版型宽松没型", "颜色单调", "缺乏层次感", "缺少配饰", "整体不够精致"])
+    
+    # After升级点
+    after_upgrades = ["轮廓更利落", "比例更优化", "层次更完整", "配饰更精致", "整体更上镜", "风格更明确"]
 
-    # 升级点
-    upgrades = "".join(f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
-                       f'<span style="position:absolute;left:0;color:#27AE60">✓</span>{up}</li>'
-                       for up in ["轮廓更利落", "比例更优化", "层次更完整", "配饰更精致", "整体更上镜", "风格更明确"])
-
-    # 细节说明
-    details = "".join(f'<div style="font-size:11px;color:#666;margin:3px 0">{'%02d' % (i+1)}. {note}</div>'
-                      for i, note in enumerate(theme["detail_notes"]))
+    # Build HTML components
+    issues_html = "".join(
+        f'<li style="font-size:12px;color:#8B7355;margin:4px 0;padding-left:16px;position:relative">'
+        f'<span style="position:absolute;left:0;color:#C0392B;font-weight:bold">✕</span>{issue}</li>'
+        for issue in issues
+    )
+    
+    upgrades_html = "".join(
+        f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
+        f'<span style="position:absolute;left:0;color:#27AE60;font-weight:bold">✓</span>{up}</li>'
+        for up in after_upgrades
+    )
+    
+    color_main_html = "".join(
+        f'<div class="color-circle" style="background:{hex}"><span class="cc-label">{name}</span></div>'
+        for name, hex in color_main
+    )
+    color_support_html = "".join(
+        f'<div class="color-circle sm" style="background:{hex}"><span class="cc-label">{name}</span></div>'
+        for name, hex in color_support
+    )
+    color_accent_html = "".join(
+        f'<div class="color-circle xs" style="background:{hex}"><span class="cc-label">{name}</span></div>'
+        for name, hex in color_accent
+    )
+    
+    materials_html = "".join(
+        f'<div class="mat-item"><div class="mat-swatch" style="background:{hex}"></div>'
+        f'<div class="mat-name">{name}</div><div class="mat-desc">{desc}</div></div>'
+        for name, desc, hex in materials
+    )
+    
+    silhouette_html = "".join(
+        f'<li style="font-size:12px;color:#555;margin:4px 0;padding-left:16px;position:relative">'
+        f'<span style="position:absolute;left:0;color:#3498DB">✓</span>{rule}</li>'
+        for rule in silhouette
+    )
+    
+    looks_html = "".join(
+        f'<div class="look-card"><div class="look-photo">👤</div>'
+        f'<div class="look-id">{lid}</div><div class="look-scene">{scene}</div>'
+        f'<div class="look-desc">{desc}</div></div>'
+        for lid, scene, desc, _ in looks
+    )
+    
+    pieces_html = "".join(
+        f'<div class="piece-item"><div class="piece-icon">👔</div>'
+        f'<div class="piece-name">{name}</div><div class="piece-desc">{desc}</div></div>'
+        for name, desc in pieces
+    )
+    
+    details_html = "".join(f'<div class="detail-item">{i+1}. {note}</div>' for i, note in enumerate(details))
 
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -1692,43 +1652,80 @@ def generate_style_report(user_name, photo_base64, analysis):
 <style>
 * {{ margin:0; padding:0; box-sizing:border-box; }}
 body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-       background:#F5F5F5; color:#2C3E50; max-width:860px; margin:0 auto;
+       background:#F8F9FA; color:#2C3E50; max-width:900px; margin:0 auto;
        padding:20px; line-height:1.6; }}
-.header {{ text-align:center; padding:30px 20px 16px; background:#FFF;
-           border-radius:16px; margin-bottom:16px; }}
+.header {{ background:#FFF; border-radius:16px 16px 0 0; padding:24px; }}
 .header h1 {{ font-size:26px; color:#1B3A5C; font-weight:600; }}
-.header .sub {{ font-size:13px; color:#7F8C8D; margin-top:4px; }}
-.header .slogan {{ font-size:18px; color:#3498DB; margin-top:8px; font-style:italic; }}
-.section {{ background:#FFF; border-radius:16px; padding:24px; margin:16px 0;
+.header .sub {{ font-size:12px; color:#7F8C8D; }}
+.header .slogan {{ font-size:20px; color:#3498DB; font-style:italic; margin-top:8px; }}
+.section {{ background:#FFF; border-radius:16px; padding:24px; margin:0 0 16px 0;
            box-shadow:0 2px 12px rgba(0,0,0,0.04); }}
-.section-title {{ font-size:16px; color:#1B3A5C; font-weight:600; margin-bottom:16px;
-                  padding-bottom:8px; border-bottom:2px solid #EBF0F4; }}
-.theme-box {{ background:#EBF5FB; border-radius:10px; padding:16px; margin:12px 0;
-               border-left:3px solid #3498DB; }}
-.theme-box h3 {{ font-size:15px; color:#2C3E50; margin-bottom:4px; }}
+
+/* B/A comparison */
+.ba-section {{ display:grid; grid-template-columns:1fr auto 1fr; gap:20px; align-items:start; }}
+.ba-photo {{ border-radius:12px; overflow:hidden; background:#F0F0F0; aspect-ratio:3/4;
+              display:flex; align-items:center; justify-content:center; position:relative;
+              border:2px solid #E0E0E0; }}
+.ba-photo img {{ width:100%; height:100%; object-fit:cover; }}
+.ba-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px; border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
+.ba-label.before {{ background:#7F8C8D; }}
+.ba-label.after {{ background:#27AE60; }}
+.ba-arrow {{ display:flex; flex-direction:column; align-items:center; padding:30px 8px; }}
+.ba-arrow .arrow {{ font-size:32px; color:#3498DB; }}
+
+/* Theme box */
+.theme-box {{ background:#EBF5FB; border-radius:10px; padding:16px; border-left:3px solid #3498DB; }}
+.theme-box h3 {{ font-size:15px; color:#1B3A5C; }}
 .theme-box p {{ font-size:12px; color:#5D6D7E; }}
-.before-after {{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }}
-.photo-box {{ border-radius:12px; overflow:hidden; background:#F0F0F0;
-              aspect-ratio:3/4; display:flex; align-items:center; justify-content:center;
-              border:2px solid #E0E0E0; position:relative; }}
-.photo-box img {{ width:100%; height:100%; object-fit:cover; }}
-.photo-label {{ position:absolute; bottom:12px; left:12px; padding:4px 12px;
-                border-radius:6px; font-size:12px; font-weight:600; color:#FFF; }}
-.label-before {{ background:#7F8C8D; }}
-.label-after {{ background:#27AE60; }}
+
+/* Upgrade grid */
+.upgrade-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }}
+.upgrade-item {{ background:#F8F9FA; border-radius:8px; padding:10px; text-align:center; }}
+.upgrade-item .u-icon {{ font-size:16px; }}
+.upgrade-item .u-text {{ font-size:11px; color:#333; margin-top:4px; }}
+
+/* Colors */
 .color-section {{ margin:12px 0; }}
-.color-section h4 {{ font-size:13px; color:#555; margin-bottom:8px; }}
-.material-row {{ display:flex; flex-wrap:wrap; gap:8px; }}
-.silhouette-list {{ list-style:none; padding:0; }}
+.color-section h4 {{ font-size:12px; color:#555; margin-bottom:6px; }}
+.color-row {{ display:flex; gap:10px; flex-wrap:wrap; }}
+.color-circle {{ width:48px; height:48px; border-radius:50%; border:2px solid #E0E0E0; display:flex; align-items:flex-end; justify-content:center; position:relative; }}
+.color-circle.sm {{ width:40px; height:40px; }}
+.color-circle.xs {{ width:32px; height:32px; }}
+.cc-label {{ font-size:8px; color:#666; position:absolute; bottom:-16px; white-space:nowrap; }}
+
+/* Materials */
+.mat-row {{ display:flex; gap:10px; flex-wrap:wrap; }}
+.mat-item {{ text-align:center; }}
+.mat-swatch {{ width:56px; height:40px; border-radius:6px; border:1px solid #E0E0E0; margin:0 auto 4px; }}
+.mat-name {{ font-size:11px; color:#333; font-weight:500; }}
+.mat-desc {{ font-size:9px; color:#999; }}
+
+/* Looks */
 .looks-row {{ display:flex; gap:12px; flex-wrap:wrap; }}
-.pieces-row {{ display:flex; flex-wrap:wrap; gap:8px; }}
-.upgrade-list {{ list-style:none; padding:0; }}
-.issue-list {{ list-style:none; padding:0; }}
-.summary-box {{ background:#F8F9FA; border-radius:10px; padding:16px; margin:12px 0;
-                 border-left:3px solid #27AE60; }}
+.look-card {{ flex:1; min-width:120px; text-align:center; background:#F8F9FA; border-radius:10px; padding:12px; }}
+.look-photo {{ height:80px; background:#E0E0E0; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:6px; }}
+.look-id {{ font-size:10px; color:#95A5A6; }}
+.look-scene {{ font-size:12px; color:#1B3A5C; font-weight:500; }}
+.look-desc {{ font-size:10px; color:#666; }}
+
+/* Pieces */
+.pieces-row {{ display:flex; gap:10px; flex-wrap:wrap; }}
+.piece-item {{ text-align:center; flex:1; min-width:80px; }}
+.piece-icon {{ font-size:24px; margin-bottom:4px; }}
+.piece-name {{ font-size:11px; color:#333; font-weight:500; }}
+.piece-desc {{ font-size:9px; color:#999; }}
+
+/* Details */
+.detail-row {{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }}
+.detail-item {{ font-size:11px; color:#666; padding:4px 8px; background:#F8F9FA; border-radius:6px; }}
+
+/* Summary */
+.summary-box {{ background:#F8F9FA; border-radius:10px; padding:16px; border-left:3px solid #27AE60; margin:12px 0; }}
 .summary-box p {{ font-size:13px; color:#555; }}
-.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px;
-           border-top:1px solid #E8ECF0; margin-top:16px; }}
+.summary-icons {{ display:flex; gap:16px; justify-content:center; margin-top:12px; }}
+.summary-icon {{ text-align:center; font-size:20px; }}
+.summary-icon span {{ font-size:10px; color:#666; display:block; margin-top:2px; }}
+.footer {{ text-align:center; padding:20px; color:#95A5A6; font-size:11px; background:#FFF; border-radius:0 0 16px 16px; }}
 </style>
 </head>
 <body>
@@ -1741,41 +1738,39 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 <div class="section">
     <div class="theme-box">
         <h3>01 风格主题 / STYLE THEME</h3>
-        <h3>{theme['name']} / {theme['name_en']}</h3>
-        <p>{theme['desc']}</p>
+        <h3>{theme_title} / {theme_title_en}</h3>
+        <p>{theme_desc}</p>
     </div>
 </div>
 
 <div class="section">
     <div class="section-title">02 核心变化点 / KEY UPGRADES</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
-        {"".join(f'<div style="background:#F8F9FA;border-radius:8px;padding:12px;text-align:center">'
-                 f'<div style="font-size:11px;color:#27AE60;font-weight:500">✓</div>'
-                 f'<div style="font-size:12px;color:#333;margin-top:4px">{up}</div></div>'
-                 for up in ["轮廓更利落", "比例更优化", "层次更完整", "配饰更精致", "整体更上镜", "风格更明确"])}
+    <div class="upgrade-grid">
+        {"".join(f'<div class="upgrade-item"><div class="u-icon">✓</div><div class="u-text">{up}</div></div>' for up in key_upgrades)}
     </div>
 </div>
 
 <div class="section">
-    <div class="before-after">
+    <div class="ba-section">
         <div>
-            <div class="photo-box">
-                <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>👤</div><div style=\\'font-size:12px;color:#999\\'>Before</div>'">
-                <div class="photo-label label-before">BEFORE 改造前</div>
+            <div class="ba-photo">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="Before" onerror="this.style.display='none';this.parentElement.innerHTML='👤'">
+                <div class="ba-label before">BEFORE 改造前</div>
             </div>
             <div style="margin-top:12px">
                 <div style="font-size:13px;color:#C0392B;font-weight:500;margin-bottom:8px">基础问题 / Issues</div>
-                <ul class="issue-list">{issues}</ul>
+                <ul style="list-style:none;padding:0">{issues_html}</ul>
             </div>
         </div>
+        <div class="ba-arrow"><div class="arrow">➤➤</div></div>
         <div>
-            <div class="photo-box">
-                <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='<div style=\\'font-size:64px\\'>✨</div><div style=\\'font-size:12px;color:#999\\'>After</div>'">
-                <div class="photo-label label-after">AFTER 改造后</div>
+            <div class="ba-photo">
+                <img src="data:image/jpeg;base64,{photo_base64}" alt="After" onerror="this.style.display='none';this.parentElement.innerHTML='✨'">
+                <div class="ba-label after">AFTER 改造后</div>
             </div>
             <div style="margin-top:12px">
                 <div style="font-size:13px;color:#27AE60;font-weight:500;margin-bottom:8px">STYLE UPGRADE</div>
-                <ul class="upgrade-list">{upgrades}</ul>
+                <ul style="list-style:none;padding:0">{upgrades_html}</ul>
             </div>
         </div>
     </div>
@@ -1783,54 +1778,41 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 
 <div class="section">
     <div class="section-title">03 色系选择 / COLOR PALETTE</div>
-    <div class="color-section">
-        <h4>主色 (60%)</h4>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">{color_main}</div>
-    </div>
-    <div class="color-section">
-        <h4>辅色 (30%)</h4>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">{color_support}</div>
-    </div>
-    <div class="color-section">
-        <h4>点缀色 (10%)</h4>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">{color_accent}</div>
-    </div>
+    <div class="color-section"><h4>主色 (60%)</h4><div class="color-row">{color_main_html}</div></div>
+    <div class="color-section"><h4>辅色 (30%)</h4><div class="color-row">{color_support_html}</div></div>
+    <div class="color-section"><h4>点缀色 (10%)</h4><div class="color-row">{color_accent_html}</div></div>
 </div>
 
 <div class="section">
     <div class="section-title">04 材质构成 / MATERIALS</div>
-    <div class="material-row">{materials}</div>
+    <div class="mat-row">{materials_html}</div>
 </div>
 
 <div class="section">
     <div class="section-title">05 廓形 / 比例策略 / SILHOUETTE STRATEGY</div>
-    <ul class="silhouette-list">{silhouette}</ul>
+    <ul style="list-style:none;padding:0">{silhouette_html}</ul>
 </div>
 
 <div class="section">
     <div class="section-title">06 推荐 Look / OUTFIT IDEAS</div>
-    <div class="looks-row">{looks}</div>
+    <div class="looks-row">{looks_html}</div>
 </div>
 
 <div class="section">
     <div class="section-title">07 关键单品升级 / KEY PIECES</div>
-    <div class="pieces-row">{pieces}</div>
+    <div class="pieces-row">{pieces_html}</div>
 </div>
 
 <div class="section">
     <div class="section-title">08 细节说明 / DETAIL NOTES</div>
-    <div style="background:#F8F9FA;border-radius:10px;padding:16px">{details}</div>
+    <div class="detail-row">{details_html}</div>
 </div>
 
 <div class="section">
     <div class="section-title">09 总结 / SUMMARY</div>
-    <div class="summary-box">
-        <p>{theme['summary']}</p>
-    </div>
-    <div style="display:flex;gap:16px;justify-content:center;margin-top:16px;flex-wrap:wrap">
-        {"".join(f'<div style="text-align:center"><div style="font-size:20px">{"👔💃👠👜✨"[i%5]}</div>'
-                 f'<div style="font-size:10px;color:#666;margin-top:2px">{kw}</div></div>'
-                 for i, kw in enumerate(["更有型", "更时髦", "更上镜", "更质感", "更自信"]))}
+    <div class="summary-box"><p>{summary}</p></div>
+    <div class="summary-icons">
+        {"".join(f'<div class="summary-icon"><span>{{"👔💃👠👜✨"[i%5]}}</span><span>{{kw}}</span></div>' for i, kw in enumerate(["更有型", "更时髦", "更上镜", "更质感", "更自信"]))}
     </div>
 </div>
 
@@ -1842,68 +1824,3 @@ body {{ font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-seri
 </html>'''
     return html
 
-
-def list_seasons():
-    """列出所有12季型"""
-    print("\n=== 四季色彩 12 季型 ===")
-    for key, data in COLOR_SEASONS.items():
-        print(f"  {key:4s} | {data['subtype']:16s} | {data['undertone']}调 {data['value']}明 {data['saturation']}彩 {data['contrast']}对比 | {data['keywords']}")
-    print()
-
-
-if __name__ == "__main__":
-    import argparse
-    
-    parser = argparse.ArgumentParser(description="文府 AI 形象诊断系统")
-    parser.add_argument("--name", default="用户", help="用户名称")
-    parser.add_argument("--photo", help="照片路径")
-    parser.add_argument("--mode", choices=["color", "facial", "style", "hairstyle", "full"], default="full")
-    parser.add_argument("--undertone", choices=["暖", "冷", "暖中性", "冷中性"])
-    parser.add_argument("--value", choices=["浅", "中", "中深", "深"])
-    parser.add_argument("--saturation", choices=["柔和", "明亮", "中", "中高", "高", "极高"])
-    parser.add_argument("--contrast", choices=["低", "中", "中高", "高", "极高"])
-    parser.add_argument("--gender", choices=["female", "male"], default="female", help="性别（影响发型和穿搭推荐）")
-    parser.add_argument("--face-shape", choices=["oval", "round", "square", "long", "heart", "diamond"], help="脸型（不指定则默认鹅蛋脸）")
-    parser.add_argument("--style-theme", choices=list(STYLE_THEMES.keys()), help="指定风格主题（不指定则自动匹配）")
-    parser.add_argument("--list", action="store_true", help="列出12季型")
-    parser.add_argument("--list-styles", action="store_true", help="列出风格主题")
-    parser.add_argument("--list-faces", action="store_true", help="列出脸型分类")
-    
-    args = parser.parse_args()
-    
-    if args.list:
-        list_seasons()
-        sys.exit(0)
-    
-    if args.list_styles:
-        print("\n=== 风格主题 ===")
-        for key, theme in STYLE_THEMES.items():
-            print(f"  {key:6s} | {theme['name']} | {theme['keywords']}")
-        print()
-        sys.exit(0)
-    
-    if args.list_faces:
-        print("\n=== 脸型分类 ===")
-        for g in ["female", "male"]:
-            print(f"\n  {'女士' if g=='female' else '男士'}:")
-            for k, v in HAIRSTYLE_DATA[g].items():
-                print(f"    {k:8s} | {v['face_name']} | {v['face_desc']}")
-        print()
-        sys.exit(0)
-    
-    result = run_diagnosis(
-        user_name=args.name,
-        photo_path=args.photo,
-        mode=args.mode,
-        undertone=args.undertone,
-        value=args.value,
-        saturation=args.saturation,
-        contrast=args.contrast,
-        gender=args.gender,
-        face_shape=args.face_shape
-    )
-    
-    print("\n✅ 诊断完成！生成文件：")
-    for name, path in result.items():
-        print(f"  {name}: {path}")
-    print()
